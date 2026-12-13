@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lean for x3d: cycle 2</title>
+<meta name="claude:search" content="An evaluation of Lean 4, Mathlib and AI theorem proving for the x3d.wgpu X3D renderer, the loom knowledge graph and related work. Compares Lean with Verus, Kani, Aeneas, Creusot, Rocq and Isabelle, ranks provable claims about the X3D event model, transforms, BRDFs and parsing, shows a working Lean proof of concept for ROUTE cascades and Viewpoint binding, and lays out a phased spec to proof to test flywheel. Newspaper explainer style with red accents.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#e7edf0);--mute:light-dark(#4b5560,#a5b3bb);--red:light-dark(#e3120b,#ff5b4f);--slate:light-dark(#2e6f8e,#82bcd6);--green:light-dark(#1d7a46,#6fd39b);--amber:light-dark(#9a6700,#e6b450);--panel:light-dark(#e3ecf0,#182730);--rule:light-dark(#cdd8de,#2b3c46);--code:light-dark(#f3f6f8,#0b1317)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+code,pre{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.86em}
+code{background:var(--code);padding:1px 5px;border-radius:4px}
+pre{background:var(--code);padding:14px 16px;border-radius:6px;border:1px solid var(--rule);font-size:13px;line-height:1.5;margin:14px 0}
+pre code{background:none;padding:0;font-size:inherit}
+pre .c{color:var(--mute)}pre .k{color:var(--red);font-weight:600}
+a{color:var(--slate);text-underline-offset:2px}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.08;margin:0}
+h1{font-size:clamp(34px,5.2vw,52px);letter-spacing:-.01em}
+h2{font-size:clamp(28px,3.6vw,38px);margin:0 0 14px}
+h3{font-size:22px;margin:26px 0 8px}
+p{margin:0 0 14px;max-width:72ch}
+ul{max-width:76ch}li{margin:4px 0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.tab{display:inline-block;background:var(--red);color:#fff;font-weight:700;font-size:14px;padding:6px 12px;margin-bottom:18px}
+header{padding:30px 0 10px;border-bottom:1px solid var(--rule)}
+.dek{font-size:19px;line-height:1.5;max-width:64ch;margin:14px 0 8px}
+.dek b{color:var(--red)}
+.by{color:var(--mute);font-size:14px}
+nav{border-bottom:1px solid var(--rule);background:var(--bg);z-index:5}
+@media(min-width:900px){nav{position:sticky;top:0}}
+nav .scroll{display:flex;gap:4px;padding:8px 0;white-space:nowrap}
+nav a{color:var(--ink);text-decoration:none;font-size:14px;font-weight:500;padding:8px 10px;border-radius:4px}
+nav a:hover{background:var(--panel)}
+section{padding:46px 0 30px;border-bottom:1px solid var(--rule)}
+figure{margin:20px 0}figcaption{font-size:14px;color:var(--mute);margin-top:8px;max-width:80ch}
+svg{display:block;width:100%;height:auto;color:var(--ink);font-family:Inter,system-ui,sans-serif}
+svg text{fill:currentColor}
+.bx{fill:var(--panel);stroke:var(--rule);stroke-width:1}.hl{fill:var(--panel);stroke:var(--red);stroke-width:2.2}
+.ln{stroke:currentColor;stroke-opacity:.55;stroke-width:1.4;fill:none}.lr{stroke:var(--red);stroke-width:2.2;fill:none}
+.t1{font-size:13.5px;font-weight:600}.t2{font-size:11.5px;fill-opacity:.75}
+.el{font-size:11.5px;paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round;font-weight:500}
+.hero-fig{background:var(--panel);margin:22px -20px 0;padding:18px 20px 16px}
+@media(min-width:1280px){.hero-fig{margin-inline:0;border-radius:6px}}
+.hero-fig .bx{fill:var(--bg)}.hero-fig .hl{fill:var(--bg)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+@media(max-width:860px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}}
+.x{background:var(--panel);padding:16px 18px;border-radius:6px;margin:18px 0}
+.x h4{margin:0 0 6px;font-size:15px;color:var(--red)}
+.x p:last-child,.x ul:last-child{margin-bottom:0}.x ul{margin:0;padding-left:18px}
+.card{border-top:3px solid var(--ink);padding-top:10px}.card h3{margin-top:0}
+.card .who{font-size:13px;color:var(--mute);margin-bottom:8px}
+table{border-collapse:collapse;width:100%;font-size:14.5px;margin:12px 0}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--rule)}
+th{font-weight:600;border-bottom:2px solid var(--ink);white-space:nowrap}
+.wide{min-width:860px}
+.big{font-family:"Source Serif 4",serif;font-size:40px;font-weight:700;line-height:1;color:var(--red)}
+.kf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin:18px 0 6px}
+@media(max-width:860px){.kf{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kf div{border-top:1px solid var(--rule);padding-top:10px;font-size:14px;color:var(--mute)}
+.kf div b{display:block;color:var(--ink);font-size:15px;margin-top:4px}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:20px;white-space:nowrap;border:1.5px solid currentColor}
+.p-done{color:var(--green)}.p-now{color:var(--slate)}.p-work{color:var(--amber)}.p-test{color:var(--mute)}.p-no{color:var(--red)}
+.meter{display:inline-flex;gap:3px;vertical-align:middle}.meter i{width:10px;height:10px;border-radius:2px;background:var(--rule)}.meter i.on{background:var(--red)}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.filters button{font:inherit;font-size:13.5px;font-weight:600;min-height:38px;padding:6px 12px;border-radius:4px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+.filters button[aria-pressed=true]{border-color:var(--red);color:var(--red)}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.tl{display:grid;margin:16px 0;border-left:2px solid var(--ink)}
+.tl div{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;padding:10px 0 10px 14px;position:relative}
+.tl div::before{content:"";position:absolute;left:-6px;top:17px;width:10px;height:10px;border-radius:50%;background:var(--bg);border:2px solid var(--ink)}
+.tl div.r::before{background:var(--red);border-color:var(--red)}
+.tl p{margin:0 0 6px}
+footer{padding:30px 0 60px;color:var(--mute);font-size:14px}
+footer ol{padding-left:20px;max-width:none}footer li{margin:3px 0}
+.find{border-left:4px solid var(--red);padding:12px 16px;margin:14px 0;background:var(--panel);border-radius:0 6px 6px 0}
+.find h4{margin:0 0 4px;font-size:16px}.find p{margin:0 0 6px}.find .src{font-size:13px;color:var(--mute)}
+.find.ok{border-left-color:var(--green)}
+</style></head>
+<body>
+<header><div class="wrap">
+<span class="tab">x3d.ai · Evaluation · cycle 2</span>
+<h1>Lean for x3d: the spec as checked code, and what it already found</h1>
+<p class="dek">Cycle 1 asked whether Lean fits. Cycle 2 built the bridge: an <b>x3d-spec</b> Lean package that loads the X3D object model from two independent encodings, proves the event model, transforms, quaternions and the path tracer's BRDF, and runs as an oracle against x3d.wgpu. Within a few hours it found <b>a real binding-stack bug</b>, <b>six fields where two X3D encodings disagree</b>, <b>a non-reciprocal BRDF in the ground-truth renderer</b>, and <b>a precise statement of where the standard leaves room for conforming browsers to disagree</b>.</p>
+<p class="by">For x3d.ai · 13 December 2026 · Lean 4.34.0, no Mathlib · package: <a href="../README.md">this repository</a> · fix: <a href="../findings/x3d-wgpu/fix-empty-bind-stack.patch">fix-empty-bind-stack.patch</a></p>
+
+<div class="kf">
+<div><span class="big">57</span><b>theorems, all proved</b>No <code>sorry</code>; standard axioms only; clean build about 18 s</div>
+<div><span class="big">565</span><b>node interfaces checked</b>299 from X_ITE and 266 from Web3D's x3d.py, 5,290 fields, run by the Lean kernel</div>
+<div><span class="big">10,000</span><b>differential cases</b>x3d-scene against the proved model: 5,000 cascades agree, 632 bind sequences did not</div>
+<div><span class="big">5</span><b>findings</b>One bug fixed and verified (435 scene tests pass), four for the spec, X_ITE and the renderer</div>
+</div>
+
+<figure class="hero-fig">
+<svg viewBox="0 0 1200 330" role="img" aria-label="Pipeline: X_ITE and Web3D encodings and x3d.wgpu tables are extracted into generated Lean; the kernel checks facts; hand-written semantics are proved; the oracle diffs x3d-scene; the export feeds loom.">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" fill-opacity=".6"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--red)"/></marker></defs>
+<rect class="bx" x="20" y="20" width="200" height="56" rx="6"/><text class="t1" x="34" y="44">X_ITE 16.9.1</text><text class="t2" x="34" y="62">299 nodes, events included</text>
+<rect class="bx" x="20" y="92" width="200" height="56" rx="6"/><text class="t1" x="34" y="116">Web3D x3d.py 4.0.65.8</text><text class="t2" x="34" y="134">from X3DUOM: ranges, defaults</text>
+<rect class="bx" x="20" y="164" width="200" height="56" rx="6"/><text class="t1" x="34" y="188">x3d.wgpu tables</text><text class="t2" x="34" y="206">ROUTE types, Script fields, support</text>
+<rect class="hl" x="300" y="80" width="210" height="84" rx="6"/><text class="t1" x="316" y="108">Generated Lean schema</text><text class="t2" x="316" y="128">7,100 lines, names interned</text><text class="t2" x="316" y="144">8 facts by decide +kernel</text>
+<rect class="hl" x="300" y="210" width="210" height="84" rx="6"/><text class="t1" x="316" y="238">Hand-written semantics</text><text class="t2" x="316" y="258">cascade, bind stack, time,</text><text class="t2" x="316" y="274">quaternions, Transform, BRDF</text>
+<rect class="hl" x="600" y="150" width="200" height="74" rx="6"/><text class="t1" x="616" y="178">x3d-oracle</text><text class="t2" x="616" y="198">compiled from the proved</text><text class="t2" x="616" y="213">model, reads Rust traces</text>
+<rect class="bx" x="600" y="40" width="200" height="74" rx="6"/><text class="t1" x="616" y="68">x3d-scene (Rust)</text><text class="t2" x="616" y="88">oracle_cases.rs writes</text><text class="t2" x="616" y="103">10,000 random cases</text>
+<rect class="bx" x="890" y="40" width="290" height="74" rx="6"/><text class="t1" x="906" y="68">Findings</text><text class="t2" x="906" y="88">bind bug → patch + regression test;</text><text class="t2" x="906" y="103">6 encoding diffs; sheen defect</text>
+<rect class="hl" x="890" y="190" width="290" height="74" rx="6"/><text class="t1" x="906" y="218">x3d-export → loom</text><text class="t2" x="906" y="238">57 theorems, clauses, axioms,</text><text class="t2" x="906" y="253">70 nodes, 34 edges</text>
+<path class="ln" d="M220 48C260 48 270 100 296 108" marker-end="url(#a)"/><path class="ln" d="M220 120H296" marker-end="url(#a)"/><path class="ln" d="M220 192C260 192 270 150 296 146" marker-end="url(#a)"/>
+<path class="lr" d="M510 252C560 252 560 200 596 192" marker-end="url(#ar)"/><text class="el" x="520" y="290">compile</text>
+<path class="lr" d="M700 114V146" marker-end="url(#ar)"/><text class="el" x="708" y="134">traces</text>
+<path class="lr" d="M800 175C850 175 850 100 886 86" marker-end="url(#ar)"/><text class="el" x="820" y="140">diff</text>
+<path class="ln" d="M510 122C700 122 820 230 886 226" marker-end="url(#a)"/>
+<path class="ln" d="M510 270C700 300 820 260 886 248" marker-end="url(#a)"/>
+</svg>
+<figcaption>What runs now. Every red arrow is automated: <code>lake build</code> proves and compiles; <code>oracle_cases.rs</code> writes traces; <code>x3d-oracle</code> diffs them; <code>x3d-export</code> writes the theorems as graph data.</figcaption>
+</figure>
+</div></header>
+
+<nav><div class="wrap scroll">
+<a href="#findings">Findings</a><a href="#bridges">The bridges</a><a href="#schema">Schema</a><a href="#events">Events</a><a href="#math">Maths</a><a href="#oracle">Oracle</a><a href="#loom">Loom</a><a href="#claims">Claims</a><a href="#next">Next</a><a href="#limits">Limits</a><a href="#sources">Sources</a>
+</div></nav>
+
+<main class="wrap">
+<section id="findings">
+<h2>What it found</h2>
+<div class="find"><h4>1. A binding-stack bug in x3d-scene, fixed and verified</h4>
+<p>Once the last Viewpoint is unbound, <code>Animation::bind</code> pushed Viewpoint 0 back onto the stack without announcing it. The next <code>set_bind</code> then sent <code>isBound FALSE</code> to a Viewpoint that was never re-bound. The smallest case is <code>set_bind FALSE</code> on V0 twice: x3d-scene sent FALSE both times. The proved model says every FALSE goes to the node that was on top (<code>X3D.setBind_events</code>). Of 5,000 random bind sequences, 632 disagreed, every one after the stack had been emptied.</p>
+<p>The fix is three lines in <code>runtime.rs</code>. With it, all 10,000 cases agree, the new regression test fails before the fix and passes after, and all 435 x3d-scene tests pass. clippy and fmt are clean. <a href="../findings/x3d-wgpu/fix-empty-bind-stack.patch">The patch</a> is against main 27370ab and hasn't been pushed.</p>
+<p class="src">Found by the oracle. Theorem: Events/Bindable.lean. Test: <code>an_empty_binding_stack_sends_no_isbound_false</code>.</p></div>
+
+<div class="find"><h4>2. Two encodings of the X3D standard disagree on exactly six fields</h4>
+<p>X_ITE 16.9.1 and Web3D's x3d.py 4.0.65.8 (generated from X3DUOM) disagree on six of the fields both declare. Lean states the exact list as a theorem, so any change to either source breaks the build. Checked against the spec text: ParticleSystem.particleLifetime is SFFloat in 19775-1 V4.0, and BufferAudioSource.loopStart and loopEnd are SFFloat in the X3D 4.1 schema. X_ITE has SFTime for all three. OrthoViewpoint.fieldOfView is MFFloat in x3d.py and SFVec4f in X_ITE. InlineGeometry.smooth and RenderedTexture.height differ in access type, and the spec text still has to settle those two.</p>
+<p>This matters for ROUTEs. A strict browser refuses SFFloat → SFTime, so the same scene routes in one browser and not the other.</p>
+<p class="src">Theorem: <code>X3D.Schema.encodings_disagree_exactly</code> (Schema/Facts.lean).</p></div>
+
+<div class="find"><h4>3. The ground-truth path tracer's sheen is not reciprocal</h4>
+<p><code>brdf_physical</code> in pathtrace.wgsl scales the base layer by <code>1 − m·E(n·v)</code>. KHR_materials_sheen offers this as a "simplified" form, next to a full form <code>min(1 − m·E(n·v), 1 − m·E(n·l))</code>. Lean proves the defect exactly: swapping light and view changes the result by <b>(1 − fc)·base·m·(E(n·l) − E(n·v))</b>. It also proves that the KHR full form is reciprocal. The simplified form is fine for the rasterizer. The path tracer is the project's reference for "truth", so it should use the full form.</p>
+<p class="src">Theorems: <code>withSheen_defect</code>, <code>withSheenKHR_reciprocal</code>, <code>baseCoat_reciprocal</code> (Math/BRDF.lean).</p></div>
+
+<div class="find"><h4>4. Where the standard lets conforming browsers disagree</h4>
+<p>Any schedule of ROUTE firings that stops ends with <em>exactly</em> the reachable fields holding events, and with exactly the ROUTEs from reachable sources fired. That part doesn't depend on order. When two ROUTEs feed one field in the same timestamp, though, the final <em>value</em> does depend on the order, and Lean shows two legal schedules that disagree. 19775-1 leaves the firing order open, so a conformance test that expects one fan-in value is testing a browser's choice, not the standard.</p>
+<p class="src">Theorems: <code>terminal_events_eq_reach</code>, <code>terminal_fired_iff</code>, <code>fan_in_order_dependent</code> (Events/Cascade.lean).</p></div>
+
+<div class="find"><h4>5. One node name that only this project uses</h4>
+<p><code>support.rs</code> lists <code>InstancedShapes</code>, the project's own extension. X_ITE ships the same idea as <code>InstancedShape</code>, singular. An X_ITE scene that uses it is skipped by x3d.wgpu, and the reverse is also true. Either name works, but aliasing the other would be cheap interop.</p>
+<p class="src">Theorem: <code>unknown_support_names</code>.</p></div>
+
+<div class="find ok"><h4>And what held up</h4>
+<p>Every one of x3d.wgpu's 30 ROUTE type entries (four of them wildcards over every node) and 98 Script-visible field entries matches the standard. All 5,000 random ROUTE graphs, cycles and self-loops included, gave the event counts the proved model predicts. Every default in x3d.py is inside its own declared range. The seven bindable nodes all have the 7.2.2 interface.</p></div>
+</section>
+
+<section id="bridges">
+<h2>The bridges, one by one</h2>
+<div class="scroll"><table class="wide">
+<thead><tr><th>Bridge</th><th>Direction</th><th>Mechanism</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td><b>Spec data → Lean</b></td><td>X3DUOM (via x3d.py), X_ITE → Lean</td><td>Extractors read the sources as text or AST, without running them. A generator writes Lean structures with interned names, so the kernel can decide facts over 5,290 fields in seconds.</td><td><span class="pill p-done">running</span></td></tr>
+<tr><td><b>Rust tables → Lean</b></td><td>x3d.wgpu source → Lean</td><td>The same generator reads <code>parse::field_type</code>, <code>access::fields_of</code>, <code>sound::LIVE_FIELDS</code> and <code>support.rs</code>. Theorems state that they agree with the standard.</td><td><span class="pill p-done">running</span></td></tr>
+<tr><td><b>Lean model → Rust behaviour</b></td><td>Lean ⇄ Rust</td><td>The proved <code>cascade</code> and <code>setBind</code> compile into <code>x3d-oracle</code>. A Rust test writes random cases with what x3d-scene did, and the oracle diffs them.</td><td><span class="pill p-done">running</span></td></tr>
+<tr><td><b>WGSL → Lean</b></td><td>shader → Lean</td><td>A hand transcription of <code>ggx_dv</code> and <code>brdf_physical</code> over any field, with sqrt, min and the albedo table left abstract, so float details can't hide anything.</td><td><span class="pill p-done">by hand</span></td></tr>
+<tr><td><b>Rust maths → Lean</b></td><td>glam, <code>Trs::matrix</code> → Lean</td><td>The fused T·C translation and the quaternion identities glam relies on, over any commutative ring.</td><td><span class="pill p-done">by hand</span></td></tr>
+<tr><td><b>Lean → loom</b></td><td>Lean → graph</td><td><code>x3d-export</code> walks the compiled environment: name, statement, docstring, cited 19775-1 clauses, uses, axioms, status. <code>loom_graph.py</code> writes nodes and edges.</td><td><span class="pill p-done">running</span></td></tr>
+<tr><td><b>Lean → spec committee</b></td><td>Lean → Web3D</td><td>Theorems that state exact disagreements (finding 2) and exact non-determinism (finding 4) can be cited in an errata or a conformance discussion.</td><td><span class="pill p-now">ready to share</span></td></tr>
+<tr><td><b>Rust code → Lean, mechanically</b></td><td>Aeneas / Charon</td><td>This would prove that <code>Animation::bind</code> itself refines <code>setBind</code>, rather than testing it. It needs the bind logic as a pure function first.</td><td><span class="pill p-work">next</span></td></tr>
+</tbody></table></div>
+</section>
+
+<section id="schema">
+<h2>Schema: the standard's own data, checked</h2>
+<p>Web3D publishes the X3D object model as XML (X3DUOM), and two widely used tools encode it. Web3D's own x3d.py is generated from X3DUOM and carries types, access, defaults and range checks for every field with a value. X_ITE carries every field, events included. x3d-spec reads both. It reads the Python with <code>ast</code> and the JavaScript as text, and runs neither. It writes one Lean definition per node.</p>
+<pre><code><span class="k">structure</span> FieldDecl <span class="k">where</span>
+  name : Nat; norm : Nat          <span class="c">-- interned: "set_fraction" / "fraction"</span>
+  type : FType; access : Access
+  dflt : List Dec                 <span class="c">-- exact decimals: 0.8 is 8/10, not a float</span>
+  cons : List Cons                <span class="c">-- [0,1], (0,∞), from X3DUOM</span>
+
+<span class="k">theorem</span> encodings_disagree_exactly : diffs = [
+  .type N.BufferAudioSource N.loopEnd .SFTime .SFFloat, … ] := <span class="k">by</span> decide +kernel
+<span class="k">theorem</span> rust_route_table_sound : badRouteEntries = [] := <span class="k">by</span> decide +kernel</code></pre>
+<p><code>decide +kernel</code> means Lean's kernel, its small trusted core, evaluates the check itself. No compiled code is trusted. The extractors and the generator are trusted the way a compiler is. Everything after them is checked.</p>
+</section>
+
+<section id="events">
+<h2>Events: from one schedule to every schedule</h2>
+<p>Cycle 1 proved facts about one deterministic cascade. Cycle 2 models the cascade the way the spec does: <code>Step</code> fires <em>any</em> ROUTE whose source holds an event, in any order. It then proves facts that hold for every such run.</p>
+<div class="grid2">
+<div><pre><code><span class="k">theorem</span> terminal_events_eq_reach
+  (r : Run (init routes ev) s) (t : Terminal s) :
+  ∀ x, x ∈ s.events ↔ Reach routes ev x
+
+<span class="k">theorem</span> Run.steps_le : Run s u →
+  u.remaining.length ≤ s.remaining.length
+
+<span class="k">theorem</span> cascade_events :   <span class="c">-- the oracle is one such run</span>
+  x ∈ (cascade (init routes ev)).events ↔ Reach routes ev x</code></pre></div>
+<div><pre><code><span class="k">theorem</span> boundEvents_spec (old new : Option α) :
+  (boundEvents old new = [] ↔ old = new) ∧
+  (boundEvents old new).length ≤ 2 ∧
+  (∀ m, (m, true)  ∈ … → new = some m) ∧
+  (∀ m, (m, false) ∈ … → old = some m)
+
+<span class="k">theorem</span> frac_eq_one_iff (hc : 0 < cycle) (he : 0 < e) :
+  fracNum cycle e = cycle ↔ e % cycle = 0</code></pre></div>
+</div>
+<p>The binding stack is generic over the node type. The schema theorem <code>bindables_are</code> names the seven nodes it covers: Background, Fog, GeoViewpoint, NavigationInfo, OrthoViewpoint, TextureBackground and Viewpoint. The audit's next batch, the NavigationInfo, Background and Fog stacks, can reuse the proved model as it is. TimeSensor is modelled in integer ticks, so every statement is exact. It covers elapsedTime being monotone, frozen while paused and offset by the pause after resume, and the fraction being in [0,1], never 0 after the start, 1 exactly at cycle ends, and periodic.</p>
+</section>
+
+<section id="math">
+<h2>Maths: exact identities behind the renderer</h2>
+<div class="scroll"><table class="wide">
+<thead><tr><th>Theorem</th><th>Says</th><th>Why x3d.wgpu cares</th></tr></thead>
+<tbody>
+<tr><td><code>norm2_mul</code>, <code>mul_assoc</code></td><td>|pq|² = |p|²|q|², and (pq)r = p(qr)</td><td>Unit rotations stay unit when composed, in any grouping</td></tr>
+<tr><td><code>rot_mul</code></td><td>R(pq) = R(p)·R(q), all nine entries</td><td>Composing quaternions is composing rotation matrices</td></tr>
+<tr><td><code>rot_orthogonal</code>, <code>rot_conj</code></td><td>R(q)R(q)ᵀ = |q|⁴I and R(q*) = R(q)ᵀ</td><td>Justifies <code>scale_orientation.inverse()</code> as the spec's −SR</td></tr>
+<tr><td><code>rot_neg</code>, <code>dot_neg</code></td><td>R(−q) = R(q)</td><td>Slerp's flip to the shorter arc changes only the path</td></tr>
+<tr><td><code>code_eq_spec</code></td><td><code>Trs::matrix</code> equals T·C·R·SR·S·−SR·−C</td><td>The fused translation by t + c is exact</td></tr>
+<tr><td><code>center_goes_to_t_plus_c</code></td><td>The center is fixed by rotation and scale</td><td>"Rotation about center" as a theorem</td></tr>
+<tr><td><code>dist2_scale</code></td><td>Squared distances scale by k²</td><td>The second pass's LOD-under-scale fix</td></tr>
+<tr><td><code>ggxDV_symm</code>, <code>vh_eq_lh</code>, <code>baseCoat_reciprocal</code></td><td>GGX·Smith, Fresnel and the coat are symmetric in l and v</td><td>The base BRDF is reciprocal</td></tr>
+<tr><td><code>withSheen_defect</code></td><td>The exact reciprocity error of the sheen layer</td><td>Finding 3</td></tr>
+</tbody></table></div>
+<p>All of these hold over any commutative ring or field: ℚ, ℤ or the reals. <code>grind</code>, the automation built into Lean 4.34, proves each one in under two seconds, with no Mathlib. Where the code uses sqrt, min or a lookup table, the theorem takes it as an arbitrary function, so it can't depend on how that function rounds.</p>
+</section>
+
+<section id="oracle">
+<h2>The oracle: proofs that test the code</h2>
+<p><code>tools/rust/oracle_cases.rs</code> builds random scenes in x3d-scene. Cascades use 2 to 7 Transforms with up to 3n ROUTEs between <code>translation_changed</code> and <code>set_translation</code>, cycles and self-loops included, with one event injected. Bind cases use four Viewpoints and up to eight random <code>set_bind</code>s. It records what x3d-scene sent. <code>x3d-oracle</code> computes the same thing with the proved functions.</p>
+<pre><code>$ ORACLE_CASES=5000 cargo test -p x3d-scene --release --test oracle_cases
+$ lake exe x3d-oracle /tmp/cases.json
+x3d-oracle: 5000 cascade cases, 5000 bind cases, 632 disagreements    <span class="c"># main 27370ab</span>
+x3d-oracle: 5000 cascade cases, 5000 bind cases, 0 disagreements      <span class="c"># with the patch</span></code></pre>
+<p>The cascade answer is a count per Transform, so it is well defined only because <code>terminal_fired_iff</code> proves the count doesn't depend on firing order. Without that theorem, comparing the Rust count with a Lean count would test both implementations' scheduling choices. The proof is what makes the comparison meaningful.</p>
+</section>
+
+<section id="loom">
+<h2>Loom: proofs as graph data</h2>
+<p><code>x3d-export</code> imports the compiled package and writes one record per theorem. It skips auto-generated lemmas and keeps the 57 written in source. <code>loom_graph.py</code> turns those records into 70 nodes (Theorem, SpecClause, Finding) and 34 edges (<code>formalized_by</code>, <code>uses</code>, <code>guarded_by</code>, <code>stated_by</code>).</p>
+<pre><code>{ "name": "X3D.terminal_events_eq_reach", "module": "X3DSpec.Events.Cascade",
+  "clauses": ["4.4.8.3"], "status": "proved", "axioms": ["propext", "Quot.sound", …],
+  "statement": "∀ {routes ev s}, X3D.Run (X3D.init routes ev) s → X3D.Terminal s → ∀ x, x ∈ s.events ↔ X3D.Reach routes ev x" }</code></pre>
+<p>The clauses covered so far are 4.4.2.2, 4.4.8.2, 4.4.8.3, 5.1, 7.2.2, 8.4.1, 10.4.2 and 10.4.4. Loom can now show, for each clause, a proved model, an oracle diff, a Rust test, or nothing yet. That is the list that picks the next clause to formalize.</p>
+</section>
+
+<section id="claims">
+<h2>The claims from cycle 1, updated</h2>
+<div class="scroll"><table class="wide">
+<thead><tr><th>#</th><th>Claim</th><th>Cycle 1</th><th>Now</th></tr></thead>
+<tbody>
+<tr><td>H1, H2</td><td>Cascade terminates within budget; no silent drops</td><td>proved for one schedule</td><td><span class="pill p-done">proved for every schedule</span></td></tr>
+<tr><td>H3</td><td>Order independence of the reached set, but not of fan-in values</td><td>prove now</td><td><span class="pill p-done">proved, with a counterexample</span></td></tr>
+<tr><td>H4, H5</td><td>Binding stack invariants, generic over all bindables</td><td>proved for Viewpoint</td><td><span class="pill p-done">proved, generic; oracle found a bug</span></td></tr>
+<tr><td>H6</td><td>TimeSensor fraction and elapsed time</td><td>prove now</td><td><span class="pill p-done">proved (integer ticks)</span></td></tr>
+<tr><td>H7</td><td>ROUTE typing matches the standard</td><td>prove now</td><td><span class="pill p-done">x3d.wgpu's table proved sound</span></td></tr>
+<tr><td>H8</td><td>Range-typed fields</td><td>sketched</td><td><span class="pill p-done">every default in range, from X3DUOM</span></td></tr>
+<tr><td>H9</td><td>Transform matrix</td><td>with work</td><td><span class="pill p-done">proved, plus the quaternion algebra</span></td></tr>
+<tr><td>H10</td><td>Units and LOD</td><td>with work</td><td><span class="pill p-work">LOD distance proved; UNIT next</span></td></tr>
+<tr><td>H11</td><td>Interpolation and slerp</td><td>with work</td><td><span class="pill p-work">shorter-arc flip proved; continuity next</span></td></tr>
+<tr><td>H12</td><td>BRDF algebra</td><td>with work</td><td><span class="pill p-done">proved, with a defect found</span></td></tr>
+<tr><td>H13</td><td>The Rust cascade refines the model (Aeneas)</td><td>with work</td><td><span class="pill p-work">oracle in place; Aeneas next</span></td></tr>
+<tr><td>H14, H15</td><td>GGX energy, unbiased path tracing, physics</td><td>test, don't prove</td><td><span class="pill p-test">unchanged</span></td></tr>
+</tbody></table></div>
+</section>
+
+<section id="next">
+<h2>Next cycle</h2>
+<div class="tl">
+<div class="r"><b>This week</b><span><p><b>Land the patch</b> (<a href="../findings/x3d-wgpu/fix-empty-bind-stack.patch">fix-empty-bind-stack.patch</a>, which includes <code>oracle_cases.rs</code>). Add <code>x3d-spec</code> to the repo and run <code>lake build</code> plus the oracle in CI, so any change to the event code is diffed against the proved model.</p></span></div>
+<div><b>Next</b><span><p><b>Oracle coverage.</b> TimeSensor traces (f64 against exact ticks, within a tolerance); interpolator keys; <code>eventsProcessed</code> once per timestamp; the other three binding stacks once they exist in Rust.</p></span></div>
+<div><b>Next</b><span><p><b>Spec outreach.</b> Send findings 2 and 4 to Web3D and to X_ITE's maintainer. The <code>encodings_disagree_exactly</code> list is ready to file.</p></span></div>
+<div><b>Then</b><span><p><b>Aeneas</b> on <code>Animation::bind</code>, factored as a pure function, to prove that the Rust refines <code>setBind</code>. <b>Path tracer</b>: switch to the KHR full sheen form and re-bless goldens.</p></span></div>
+<div><b>Later</b><span><p>Use the real X3DUOM XML once a Web3D host is reachable from CI, as a third encoding. Add interpolator continuity and UNIT composition. Bring in Mathlib for real-number statements when needed.</p></span></div>
+</div>
+</section>
+
+<section id="limits">
+<h2>Limits, stated plainly</h2>
+<ul>
+<li><b>The extractors and generator are trusted.</b> They are about 190 lines of Python and are reviewable. A bug there would feed wrong data to a correct check. Using a third encoding (the X3DUOM XML) would reduce that risk.</li>
+<li><b>x3d.py lists only fields with values,</b> so access types are compared only for inputOutput and initializeOnly. Events come from X_ITE alone.</li>
+<li><b>The WGSL and <code>Trs::matrix</code> transcriptions are by hand.</b> They are short and sit next to the code they mirror, but nothing checks the correspondence mechanically. Aeneas would, for the Rust.</li>
+<li><b>Exact maths, not f32.</b> The identities hold over ℚ and the reals. Rounding stays the job of goldens and the path tracer.</li>
+<li><b>The oracle checks counts and binding events,</b> not values or timing yet. 10,000 random cases is evidence, not proof, that x3d-scene matches the model.</li>
+<li><b>Spec interpretation.</b> Where two encodings disagree, Lean says <em>that</em> they disagree. Which one is right is the spec text's call. I checked three of the six against it.</li>
+</ul>
+</section>
+</main>
+
+<footer id="sources"><div class="wrap">
+<h3>Sources and artefacts</h3>
+<ol>
+<li>X_ITE 16.9.1 (npm <code>x_ite</code>), node definitions in <code>dist/x_ite.js</code> and <code>dist/assets/components/*.js</code></li>
+<li>Web3D x3d.py 4.0.65.8 (PyPI <code>x3d</code>), generated from X3DUOM: <a href="https://www.web3d.org/specifications/X3DUOM.html">X3DUOM</a></li>
+<li>ISO/IEC 19775-1 V4.0 Particle systems: <a href="https://web3d.org/documents/specifications/19775-1/V4.0/Part01/components/particleSystems.html">particleSystems.html</a>; X3D 4.1 schema, BufferAudioSource: <a href="https://www.web3d.org/specifications/X3dSchemaDocumentation4.1/x3d-4.1_BufferAudioSource.html">x3d-4.1_BufferAudioSource</a></li>
+<li>KHR_materials_sheen, albedo scaling: <a href="https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_materials_sheen/README.md">KhronosGroup/glTF</a></li>
+<li>x3d.wgpu main 27370ab (after #60): <code>runtime.rs</code>, <code>parse.rs</code>, <code>access.rs</code>, <code>sound.rs</code>, <code>support.rs</code>, <code>pathtrace.wgsl</code></li>
+<li>Cycle 1 sources: Leo de Moura, <a href="https://leodemoura.github.io/static/paris2026/">Paris 2026</a>; <a href="https://arxiv.org/abs/2605.30106">Rust-to-Lean with AI provers</a>; <a href="https://arxiv.org/pdf/2610.24548">GPU kernels in Lean and VerCors</a>; <a href="https://arxiv.org/pdf/2609.19352">FloatLib</a>; <a href="https://arxiv.org/pdf/2611.21570">Trustworthy numerical software</a>; <a href="https://rustfoundation.org/?p=120341">Rust std verification</a></li>
+</ol>
+<p>Artefacts: <a href="../README.md">x3d-spec/</a> · <a href="../README.md">x3d-spec.tar.gz</a> · <a href="../findings/x3d-wgpu/fix-empty-bind-stack.patch">fix-empty-bind-stack.patch</a> · <a href="../theorems.json">theorems.json</a> · <a href="../loom-graph.json">loom-graph.json</a> · <a href="../tools/rust/oracle-cases-main-27370ab.json">oracle cases</a> · cycle 1 proof of concept: <a href="../tools/PoC-X3DEvents.lean">X3DEvents.lean</a> · cycle 1 report: <a href="cycle1.html">cycle1.html</a></p>
+</div></footer>
+</body></html>
