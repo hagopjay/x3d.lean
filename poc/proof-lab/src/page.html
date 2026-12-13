@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lean × X3D proof lab</title>
+<meta name="claude:search" content="An interactive lab where a real X3D browser (X_ITE) runs scenes and theorems proved in Lean 4 watch it as live monitors. You edit ROUTE graphs, binding stacks, TimeSensors, Transforms, a BRDF and field types, switch in deliberately broken implementations, and watch each theorem catch the fault and the fix heal it. It looks like a lab bench: a concrete-grey 3D stage beside a column of theorem status lights, with a findings page and a research paper outline. Also known as a formal verification demo, test oracle, or property-based testing playground for X3D.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111111,#f1f1ee);--mute:light-dark(#55554f,#b5b5ae);--plane:light-dark(#d8d8d4,#2a2a28);--plane2:light-dark(#ececea,#222221);--line:light-dark(#c4c4bf,#3d3d3a);--yel:#ffe600;--ok:light-dark(#17703f,#4cc283);--bad:light-dark(#c4261b,#ff6b5e);--gap:light-dark(#8a6a00,#ffd84d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+code{font-size:.86em;overflow-wrap:anywhere}
+pre{overflow-x:auto;margin:0}
+a{color:inherit}
+.band{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1320px;margin:0 auto}
+header{padding-top:22px;padding-bottom:6px}
+header .wrap{display:flex;flex-wrap:wrap;gap:6px 28px;align-items:baseline}
+h1{font-size:clamp(28px,3.4vw,42px);line-height:1.05;margin:0;font-weight:600;letter-spacing:-.01em}
+header p{margin:0;color:var(--mute);max-width:62ch}
+nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.tabs .wrap{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav.tabs button{flex:none;font:inherit;font-weight:500;background:none;border:0;color:var(--mute);padding:12px 14px;min-height:46px;border-bottom:3px solid transparent;cursor:pointer}
+nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
+nav.tabs button:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+main{padding-top:18px;padding-bottom:40px}
+.lab{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:980px){.lab{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;background:#d8d8d4;border-radius:4px;overflow:hidden}
+x3d-canvas{display:block;width:100%;aspect-ratio:16/10;height:auto}
+.stage .ov{position:absolute;inset:0;pointer-events:none}
+.stage .ov span{position:absolute;transform:translate(-50%,-50%);font:600 15px/1 "Hanken Grotesk",sans-serif;color:#111;background:#ffffffcc;border-radius:3px;padding:3px 6px}
+.stage .cap{position:absolute;left:10px;bottom:6px;right:10px;font-size:13px;color:#222;display:flex;gap:12px;flex-wrap:wrap;pointer-events:none}
+.stage .cap span{background:#ffffffd9;padding:3px 8px;border-radius:3px}.stage .cap b{font-weight:600}
+.nogl{padding:40px 24px;color:#222;font-size:15px}
+.ctl{margin-top:14px;display:grid;gap:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row>.lbl{font-weight:600;font-size:15px;margin-right:4px;min-width:7.5em}
+button.b,.seg label{font:inherit;font-size:15px;font-weight:500;min-height:44px;padding:8px 14px;border-radius:4px;border:1px solid var(--line);background:var(--plane2);color:var(--ink);cursor:pointer}
+button.b:hover{border-color:var(--ink)}
+button.b.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.b.heal{background:var(--yel);color:#111;border-color:#111}
+button.b:disabled{opacity:.45;cursor:default}
+button.chip{font:inherit;font-weight:600;min-width:44px;min-height:44px;border-radius:22px;border:1px solid var(--line);background:var(--plane2);color:var(--ink);cursor:pointer}
+button.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{display:inline-flex;align-items:center}
+.seg input:checked+label{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg input:focus-visible+label{outline:2px solid var(--ink);outline-offset:2px}
+.seg label.mut::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--bad);margin-right:8px}
+.seg label.live::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--ok);margin-right:8px}
+select,input[type=number]{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border-radius:4px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.sl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 14px}
+.sl label{display:grid;font-size:14px;color:var(--mute)}
+.sl label b{color:var(--ink);font-weight:500}
+input[type=range]{width:100%;min-height:32px;accent-color:#111}
+:root[data-theme=dark] input[type=range]{accent-color:#f1f1ee}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) input[type=range]{accent-color:#f1f1ee}}
+.note{font-size:14px;color:var(--mute);margin:0}
+.side{display:grid;gap:14px}
+.side h2,.sec h2{font-size:20px;margin:0;font-weight:600}
+.score{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--mute)}
+.score b{font-size:22px;color:var(--ink);font-weight:600;margin-right:4px}
+ul.ver{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.th{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;padding:10px 12px;border-radius:4px;background:var(--plane2);border-left:4px solid var(--line)}
+.th .dot{width:12px;height:12px;border-radius:50%;margin-top:6px;background:var(--line)}
+.th.ok{border-left-color:var(--ok)}.th.ok .dot{background:var(--ok)}
+.th.bad{border-left-color:var(--bad)}.th.bad .dot{background:var(--bad)}
+.th.gap{border-left-color:var(--gap)}.th.gap .dot{background:var(--gap)}
+.th .st{font-size:13px;font-weight:600;color:var(--mute);white-space:nowrap}
+.th.ok .st{color:var(--ok)}.th.bad .st{color:var(--bad)}.th.gap .st{color:var(--gap)}
+.th p{margin:0}
+.th .says{font-weight:500;line-height:1.35}
+.th .meta{font-size:13px;color:var(--mute)}
+.th .det{font-size:14px;margin-top:4px}
+.th details{margin-top:4px;font-size:13px}
+.th summary{cursor:pointer;color:var(--mute);min-height:28px}
+.th pre{font-size:12.5px;background:var(--bg);padding:8px;border-radius:3px;white-space:pre-wrap;word-break:break-word}
+.log{font:13px/1.5 "JetBrains Mono",monospace;background:var(--plane2);border-radius:4px;padding:10px 12px;max-height:220px;overflow:auto;margin:0;white-space:pre-wrap}
+.log .bad{color:var(--bad)}.log .ok{color:var(--ok)}.log .gap{color:var(--gap)}
+.about{margin-top:26px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;border-top:1px solid var(--line);padding-top:18px}
+@media(max-width:780px){.about{grid-template-columns:minmax(0,1fr)}}
+.about h3{margin:0 0 6px;font-size:17px}
+.about p,.about ol{margin:0 0 10px;max-width:68ch}
+.about ol{padding-left:1.2em}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600}
+td.y{color:var(--ok)}td.n{color:var(--bad)}
+.stack{display:flex;gap:18px;flex-wrap:wrap}
+.stack>div{display:grid;gap:4px;align-content:start;min-width:120px}
+.stack h4{margin:0;font-size:14px;color:var(--mute);font-weight:500}
+.stack span{display:block;padding:6px 10px;border-radius:3px;background:var(--plane);font-weight:600;font-size:14px}
+.stack span.top{background:var(--ink);color:var(--bg)}
+.stack span.d{font-weight:400;color:var(--mute)}
+canvas.chart{display:block;width:100%;height:130px;background:var(--plane2);border-radius:4px}
+.sec{display:none}
+.sec.on{display:block}
+.find{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;margin:14px 0 30px}
+.find article{background:var(--plane2);border-radius:4px;padding:14px 16px;border-top:4px solid var(--line)}
+.find article.hit{border-top-color:var(--yel)}
+.find h3{margin:0 0 6px;font-size:17px;line-height:1.3}
+.find p{margin:0 0 6px;font-size:15px}
+.find .k{font-size:13px;color:var(--mute)}
+.paper{max-width:860px}
+.paper h3{font-size:18px;margin:22px 0 6px}
+.paper p,.paper li{max-width:72ch}
+.paper .ttl{font-size:clamp(22px,2.4vw,30px);line-height:1.15;font-weight:600;margin:8px 0}
+.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:3px;background:var(--plane);margin-right:6px}
+footer{border-top:1px solid var(--line);padding-top:16px;padding-bottom:30px;font-size:14px;color:var(--mute)}
+footer p{max-width:90ch;margin:0 0 6px}
+@media(max-width:700px){.stage .cap{position:static;padding:8px 10px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Lean × X3D proof lab</h1>
+<p>A real X3D browser runs each scene while theorems proved in Lean watch it. Break it, see which theorem catches it, then heal it.</p>
+</div></header>
+
+<nav class="tabs band" aria-label="Labs"><div class="wrap" role="tablist" id="tabs">
+<button role="tab" id="t-cascade" data-lab="cascade" aria-selected="true">ROUTE cascade</button>
+<button role="tab" id="t-binding" data-lab="binding" aria-selected="false">Binding stack</button>
+<button role="tab" id="t-time" data-lab="time" aria-selected="false">TimeSensor</button>
+<button role="tab" id="t-transform" data-lab="transform" aria-selected="false">Transform</button>
+<button role="tab" id="t-brdf" data-lab="brdf" aria-selected="false">BRDF</button>
+<button role="tab" id="t-schema" data-lab="schema" aria-selected="false">Field types</button>
+<button role="tab" id="t-findings" data-lab="findings" aria-selected="false">Findings and paper</button>
+</div></nav>
+
+<main class="band"><div class="wrap">
+
+<div class="lab" id="labview">
+ <div>
+  <div class="stage" id="stage">
+   <x3d-canvas id="x3d" splashScreen="false" contextMenu="false" notifications="false" timings="false" contentScale="auto"></x3d-canvas>
+   <div class="ov" id="ov"></div>
+   <div class="cap" id="cap"></div>
+  </div>
+
+  <!-- ROUTE cascade controls -->
+  <div class="ctl sec" data-for="cascade">
+   <div class="row"><span class="lbl">Implementation</span><div class="seg" id="ca-impl">
+    <input type="radio" name="ca-impl" id="ca-i-xite" value="xite" checked><label for="ca-i-xite" class="live">X_ITE 16.9.1, live</label>
+    <input type="radio" name="ca-impl" id="ca-i-lean" value="lean"><label for="ca-i-lean">Lean model</label>
+    <input type="radio" name="ca-impl" id="ca-i-noloop" value="noloop"><label for="ca-i-noloop" class="mut">No loop rule</label>
+    <input type="radio" name="ca-impl" id="ca-i-fanout" value="fanout"><label for="ca-i-fanout" class="mut">Drops fan-out</label>
+   </div></div>
+   <div class="row"><span class="lbl">ROUTE graph</span>
+    <select id="ca-preset" aria-label="Preset graph">
+     <option value="loop">Loop with exits</option><option value="fanin">Fan-in</option><option value="diamond">Diamond</option><option value="two">Two loops</option><option value="chain">Chain</option><option value="none">Empty</option>
+    </select>
+    <span class="note">Click a sphere, then another, to add or remove a ROUTE (<code>scale_changed → set_scale</code>).</span>
+   </div>
+   <div class="row"><span class="lbl">Inject at</span><span id="ca-inj" class="row"></span><span class="note">Values 1.6, 0.6, 1.25 in the order you pick.</span></div>
+   <div class="row"><span class="lbl">Schedule</span><div class="seg">
+    <input type="radio" name="ca-s" id="ca-s-first" value="first" checked><label for="ca-s-first">First enabled ROUTE</label>
+    <input type="radio" name="ca-s" id="ca-s-rand" value="random"><label for="ca-s-rand">Random</label>
+   </div><span class="note">For the Lean model; X_ITE picks its own order.</span></div>
+   <div class="row"><button class="b pri" id="ca-run">Run cascade</button><button class="b" id="ca-many">300 random schedules</button><button class="b heal" id="ca-heal" hidden>Heal: use the Lean model</button></div>
+   <div class="row note" id="ca-routes"></div>
+  </div>
+
+  <!-- Binding controls -->
+  <div class="ctl sec" data-for="binding">
+   <div class="row"><span class="lbl">Implementation</span><div class="seg">
+    <input type="radio" name="bi-impl" id="bi-i-xite" value="xite" checked><label for="bi-i-xite" class="live">X_ITE 16.9.1, live</label>
+    <input type="radio" name="bi-impl" id="bi-i-wgpu" value="wgpu"><label for="bi-i-wgpu" class="mut">x3d.wgpu before the fix</label>
+    <input type="radio" name="bi-impl" id="bi-i-fix" value="fix"><label for="bi-i-fix">x3d.wgpu with the fix</label>
+    <input type="radio" name="bi-impl" id="bi-i-dup" value="dup" ><label for="bi-i-dup" class="mut">Pushes duplicates</label>
+   </div></div>
+   <div class="row"><span class="lbl">set_bind</span><span id="bi-ops" class="row"></span></div>
+   <div class="row"><span class="lbl">Scripts</span>
+    <button class="b" id="bi-p1">x3d.wgpu bug: unbind V0, bind V1</button>
+    <button class="b" id="bi-p2">X_ITE bug: bind V1, bind V2, unbind V1, unbind V2</button>
+   </div>
+   <div class="row"><button class="b pri" id="bi-search">Search every sequence up to 5 steps</button><button class="b" id="bi-replay" disabled>Replay shortest counterexample</button><button class="b" id="bi-reset">Reset</button><button class="b heal" id="bi-heal" hidden>Heal: apply the fix</button></div>
+   <div class="stack" id="bi-stack"></div>
+  </div>
+
+  <!-- Time controls -->
+  <div class="ctl sec" data-for="time">
+   <div class="row"><span class="lbl">Implementation</span><div class="seg">
+    <input type="radio" name="tm-impl" id="tm-i-xite" value="xite" checked><label for="tm-i-xite" class="live">X_ITE TimeSensor, live</label>
+    <input type="radio" name="tm-impl" id="tm-i-fmod" value="fmod"><label for="tm-i-fmod" class="mut">Plain fmod</label>
+    <input type="radio" name="tm-impl" id="tm-i-drift" value="drift"><label for="tm-i-drift" class="mut">Counts paused time</label>
+    <input type="radio" name="tm-impl" id="tm-i-wrap" value="wrap"><label for="tm-i-wrap" class="mut">Never wraps</label>
+   </div></div>
+   <div class="sl"><label>cycleInterval <b id="tm-cv">2.0 s</b><input type="range" id="tm-c" min="0.5" max="4" step="0.1" value="2"></label>
+    <label class="row" style="display:flex"><input type="checkbox" id="tm-loop" style="width:22px;height:22px"> <b>loop</b></label></div>
+   <div class="row"><button class="b pri" id="tm-start">Start</button><button class="b" id="tm-pause">Pause</button><button class="b" id="tm-resume">Resume</button><button class="b" id="tm-stop">Stop</button><button class="b heal" id="tm-heal" hidden>Heal: use the live TimeSensor</button></div>
+   <canvas class="chart" id="tm-chart" aria-label="fraction_changed over time"></canvas>
+   <p class="note">Dark line: fraction from the implementation. Yellow: what the Lean definition gives for the same elapsed time. Grey bands: paused.</p>
+  </div>
+
+  <!-- Transform controls -->
+  <div class="ctl sec" data-for="transform">
+   <div class="row"><span class="lbl">Code under test</span><div class="seg">
+    <input type="radio" name="xf-impl" id="xf-i-code" value="code" checked><label for="xf-i-code">x3d.wgpu factored form</label>
+    <input type="radio" name="xf-impl" id="xf-i-noc" value="nocenter"><label for="xf-i-noc" class="mut">Forgets −C</label>
+    <input type="radio" name="xf-impl" id="xf-i-sr" value="srnoinv"><label for="xf-i-sr" class="mut">SR, not SR⁻¹</label>
+    <input type="radio" name="xf-impl" id="xf-i-ord" value="order"><label for="xf-i-ord" class="mut">Scale after rotation</label>
+    <input type="radio" name="xf-impl" id="xf-i-un" value="unnorm"><label for="xf-i-un" class="mut">Axis not normalised</label>
+   </div></div>
+   <div class="sl" id="xf-sl"></div>
+   <div class="row"><button class="b pri" id="xf-rand">Check 10,000 random Transforms</button><button class="b heal" id="xf-heal" hidden>Heal: use the factored form</button></div>
+  </div>
+
+  <!-- BRDF controls -->
+  <div class="ctl sec" data-for="brdf">
+   <div class="row"><span class="lbl">Sheen scaling</span><div class="seg">
+    <input type="radio" name="br-form" id="br-f-s" value="simple" checked><label for="br-f-s" class="mut">1 − m·E(n·v)</label>
+    <input type="radio" name="br-form" id="br-f-k" value="khr"><label for="br-f-k">KHR: min of both directions</label>
+   </div></div>
+   <div class="sl" id="br-sl"></div>
+   <div class="row"><span class="lbl">Albedo curve E</span><select id="br-e" aria-label="Sheen albedo curve"><option value="fit">Falls with angle (illustrative)</option><option value="steep">Steep near grazing</option><option value="const">Constant</option></select><button class="b heal" id="br-heal" hidden>Heal: use the KHR form</button></div>
+  </div>
+
+  <!-- Schema controls -->
+  <div class="ctl sec" data-for="schema">
+   <div class="row"><span class="lbl">ROUTE</span><select id="sc-src" aria-label="Source field"></select><span>→</span><select id="sc-dst" aria-label="Destination field"></select></div>
+   <div class="row"><button class="b pri" id="sc-try">Add it in X_ITE, live</button><button class="b" id="sc-all">Try all 80 pairs live</button><button class="b" id="sc-clear">Remove live ROUTEs</button></div>
+   <div id="sc-verdict" class="tbl"></div>
+  </div>
+ </div>
+
+ <aside class="side" aria-label="Verifier">
+  <div class="row" style="justify-content:space-between"><h2>Theorems watching</h2><div class="score" id="score"></div></div>
+  <ul class="ver" id="ver"></ul>
+  <h2>Event log</h2>
+  <pre class="log" id="log" aria-live="polite"></pre>
+ </aside>
+</div>
+
+<section class="about sec" data-for="cascade">
+ <div><h3>What to try</h3><ol>
+  <li>Run the Loop with exits graph on X_ITE. Node 3 gets two events, one from each side, and X_ITE forwards both to node 4: one field sent two events in one timestamp. It also never fires the ROUTE that closes the loop back into node 0.</li>
+  <li>Pick No loop rule and run it. The cascade never ends, and the bound from <code>fired_le_routes</code> catches it. Heal it and every light goes green.</li>
+  <li>Pick the Fan-in preset. Node 3 can end at 1.6 or 0.6. The Lean model proves both are legal, so the spec has to say which, or say it doesn't matter.</li></ol></div>
+ <div><h3>What it shows</h3><p>19775-1 4.4.8.3 says nodes "shall produce at most one event per field per timestamp", so each ROUTE carries at most one event, and it leaves the firing order open. The Lean model turns that into theorems that hold for every order: the cascade ends, it reaches exactly the nodes reachable from the injection, and every enabled ROUTE fires once. X_ITE reaches the right nodes, but it breaks two of the laws. After a fan-in, it forwards every incoming event instead of one. And it cuts loops one step early, at the input that would close them.</p></div>
+</section>
+<section class="about sec" data-for="binding">
+ <div><h3>What to try</h3><ol>
+  <li>Run the X_ITE bug script on the live browser. At the last step X_ITE binds V1, the Viewpoint you just unbound. The Lean model binds V0.</li>
+  <li>Pick x3d.wgpu before the fix and run its script. V0 gets isBound FALSE without ever getting TRUE.</li>
+  <li>Press Search. It checks every sequence of up to five set_bind events and replays the shortest one that disagrees. Then Heal.</li></ol></div>
+ <div><h3>What it shows</h3><p>19775-1 7.2.2 says a set_bind FALSE removes the node from the stack, wherever it is. X_ITE 16.9.1 only removes it from the top: its <code>BindableStack.update</code> pops the bound node and leaves the rest. x3d.wgpu had a different bug: it pushed Viewpoint 0 back onto an empty stack without telling anyone. The same proved model, <code>setBind</code>, catches both. Note that the per-node alternation check misses X_ITE's bug: only a replay against the model sees it.</p></div>
+</section>
+<section class="about sec" data-for="time">
+ <div><h3>What to try</h3><ol>
+  <li>Start a two-second cycle without loop on X_ITE. At the end the fraction is exactly 1 and the ball stops at the right.</li>
+  <li>Pick Plain fmod and do the same. The last fraction is 0, so the ball jumps back to the start: <code>frac_eq_one_iff</code> fails.</li>
+  <li>Pick Counts paused time, then start, pause and resume. The elapsed time keeps running during the pause.</li></ol></div>
+ <div><h3>What it shows</h3><p>19775-1 8.4.1 defines fraction_changed as the time into the cycle divided by cycleInterval, except that a whole number of cycles gives 1, not 0. In Lean that is <code>fracNum</code>, and its theorems say it stays in (0, 1], equals 1 exactly at cycle ends, repeats each cycle, and that elapsed time never decreases and stands still while paused. The yellow ball runs the Lean definition on the implementation's own elapsed time, so any gap between the balls is a gap from the spec.</p></div>
+</section>
+<section class="about sec" data-for="transform">
+ <div><h3>What to try</h3><ol>
+  <li>Move any slider. The yellow dots are the box corners as the code under test computes them; the box is X_ITE's own Transform. They stay locked together.</li>
+  <li>Pick Forgets −C and move the center. The dots slide away, and the theorem names the corner that's wrong.</li>
+  <li>Pick Axis not normalised. Nothing breaks until you pick a rotation axis like 1 1 1. Then <code>rot_orthogonal</code> predicts the error exactly: R·Rᵀ = |q|⁴·I.</li></ol></div>
+ <div><h3>What it shows</h3><p>19775-1 10.4.4 defines a Transform as seven matrices: T·C·R·SR·S·SR⁻¹·C⁻¹. Renderers never multiply seven matrices. They use a factored form, and <code>code_eq_spec</code> proves the factored form equal to the seven-matrix one for every input, over any commutative ring. The page checks it numerically too, so you can see the residual sit at rounding level. The quaternion theorems are the reason rotations compose: <code>rot_mul</code> and <code>norm2_mul</code>.</p></div>
+</section>
+<section class="about sec" data-for="brdf">
+ <div><h3>What to try</h3><ol>
+  <li>The surface is f(l,v) − f(v,l) over light angle (left to right) and view angle (front to back). Physics wants it flat: light paths reverse.</li>
+  <li>With sheen on, the common one-direction form bends it. Drag the sliders: the Lean residual stays at rounding level, because <code>withSheen_defect</code> gives the bend exactly.</li>
+  <li>Press Heal or pick the KHR form. The surface goes flat. Constant E does it too, which the theorem also predicts.</li></ol></div>
+ <div><h3>What it shows</h3><p>The base GGX layer and the coat are reciprocal by proof (<code>ggxDV_symm</code>, <code>baseCoat_reciprocal</code>). Scaling the base by 1 − m·E(n·v) breaks reciprocity by exactly (1 − fc)·base·m·(E(n·l) − E(n·v)). This is a glTF result as much as an X3D one: it's the KHR_materials_sheen albedo scaling, whose full form takes the minimum over both directions. The E curves here are illustrative; the theorem holds for any E.</p></div>
+</section>
+<section class="about sec" data-for="schema">
+ <div><h3>What to try</h3><ol>
+  <li>Route ScalarInterpolator.value_changed (SFFloat) to ParticleSystem.particleLifetime. The standard says yes. X_ITE refuses it.</li>
+  <li>Now route TimeSensor.cycleTime (SFTime) to the same field. The standard says no, X_ITE accepts, and the particles get a lifetime of about 57 years, the current time in seconds.</li>
+  <li>Press Try all 80 pairs. Every disagreement with the standard comes from the list that <code>encodings_disagree_exactly</code> proves.</li></ol></div>
+ <div><h3>What it shows</h3><p>19775-1 4.4.8.2 allows a ROUTE only between fields of the same type, from an output to an input. Both field tables are generated: one from the standard's object model through x3d.py, one from X_ITE's sources. Lean decides the comparison by kernel evaluation over 266 and 299 nodes and finds exactly six disagreements. Three are confirmed against the standard's text: particleLifetime and the two BufferAudioSource loop times are SFFloat.</p></div>
+</section>
+
+<section class="sec" data-for="findings" id="findings">
+ <h2 style="font-size:clamp(24px,2.6vw,32px);margin:4px 0 4px">What the model found, and the paper it could become</h2>
+ <p class="note">Each finding is reproducible in this page or in the x3d-spec package (Lean 4.34, 57 theorems, all proved, standard axioms only).</p>
+ <div class="find">
+  <article class="hit"><h3>X_ITE 16.9.1 keeps unbound Viewpoints in its stack</h3><p>A set_bind FALSE to a node below the top is ignored. 19775-1 7.2.2 says it is removed. Later that node gets bound again by surprise.</p><p class="k">Binding lab · found live in this page · confirmed in X_ITE's source · not yet reported upstream</p></article>
+  <article class="hit"><h3>x3d.wgpu sent isBound FALSE with no TRUE before it</h3><p>An emptied stack silently got Viewpoint 0 back. 632 of 5,000 random oracle cases disagreed; with the fix, 0. The full suite still passes, 435 tests.</p><p class="k">Binding lab · patch ready, not pushed</p></article>
+  <article class="hit"><h3>Six field-type disagreements between X_ITE and the standard</h3><p>Three are confirmed against the spec text: ParticleSystem.particleLifetime and BufferAudioSource.loopStart and loopEnd are SFFloat. X_ITE refuses ROUTEs the standard allows, and accepts ones it forbids.</p><p class="k">Field types lab · decided by kernel evaluation · three still to confirm</p></article>
+  <article class="hit"><h3>X_ITE sends two events from one field in one timestamp</h3><p>After a fan-in, X_ITE forwards each incoming event, so the next ROUTE carries two. 4.4.8.3 allows one event per field per timestamp. Separately, it cuts loops one step before the spec's rule would. That second one is a reading question for the X3D working group.</p><p class="k">Cascade lab · found live in this page · not yet reported upstream</p></article>
+  <article><h3>Fan-in is order-dependent, by proof</h3><p><code>fan_in_order_dependent</code> exhibits two legal schedules with different results. X_ITE resolves it by the order fields were set.</p><p class="k">Cascade lab · the spec leaves it open</p></article>
+  <article><h3>A common sheen form isn't reciprocal</h3><p>The one-direction albedo scaling breaks Helmholtz reciprocity by an exact, proved amount. The KHR min form restores it.</p><p class="k">BRDF lab · applies to glTF too</p></article>
+ </div>
+
+ <h2>Beyond X3D</h2>
+ <div class="tbl"><table>
+  <thead><tr><th>Standard</th><th>Where Lean fits</th><th>Where it doesn't</th></tr></thead>
+  <tbody>
+   <tr><td>glTF 2.0</td><td>KHR_interactivity behaviour graphs raise the same termination and ordering questions as ROUTEs. Material extensions: reciprocity and energy bounds. TRS, quaternions, animation interpolation.</td><td>The JSON schema checks the glTF-Validator already does.</td></tr>
+   <tr><td>Vulkan</td><td>A narrow slice, such as image layout transitions and synchronization hazards, used as an oracle against the validation layers on generated command streams.</td><td>The thousands of prose valid-usage rules, one by one.</td></tr>
+   <tr><td>OpenUSD</td><td>Layer composition and the strength order of composition arcs: a small rule system with real ambiguity.</td><td>Asset data.</td></tr>
+   <tr><td>IFC, STEP</td><td>EXPRESS WHERE rules decided over generated tables, the way the X3D field tables are here.</td><td>Geometry kernels.</td></tr>
+  </tbody></table></div>
+
+ <div class="paper">
+  <h2 style="margin-top:30px">A research paper: yes</h2>
+  <p>There is a paper here, and the lab is its artefact. The new part isn't "Lean proves a theorem about graphics". It's a working loop: a proved model of a 3D standard's run-time semantics, plus schemas generated from the standard, used as a referee between independent browsers. It has found bugs in two of them.</p>
+  <p class="ttl">Proved semantics as a test oracle for X3D: machine-checked event cascades, binding stacks and field types, with differential testing of browsers</p>
+  <h3>Abstract</h3>
+  <p>X3D defines run-time behaviour in prose: ROUTE cascades, binding stacks, time-dependent nodes. Its browsers implement that prose independently and disagree in ways no schema validator can see. We formalise the core of ISO/IEC 19775-1 in Lean 4 and prove 57 theorems: cascade termination and reachability, binding-stack event laws, TimeSensor fraction laws, the factored Transform, quaternion composition and BRDF reciprocity. We generate field tables from the standard's object model and from a browser's sources, and decide their differences in the Lean kernel. We then use the proved definitions as an oracle against implementations. The oracle found a binding-stack defect in a Rust/WebGPU browser (632 of 5,000 cases, fixed), three event-model deviations in X_ITE (binding stack, events per field per timestamp, loop cutting), six field-type disagreements, and a non-reciprocal sheen form in common use.</p>
+  <h3>Contributions</h3>
+  <ol>
+   <li>A Lean 4 model of X3D event cascades, bindable stacks and TimeSensor timing, with proofs that hold for every firing order the spec allows.</li>
+   <li>Schema facts decided over generated tables: 266 standard nodes and 299 X_ITE nodes, six exact disagreements, ROUTE-table soundness for x3d.wgpu.</li>
+   <li>A differential oracle and its results on two browsers, with a fix and regression tests for one.</li>
+   <li>Proofs for the Transform factorisation and BRDF reciprocity, including an exact defect formula for one-direction sheen scaling.</li>
+   <li>A loom graph that links each theorem to spec clauses, nodes, fields, code and tests.</li>
+   <li>This lab, as an executable artefact: monitors derived from the theorems, live against a real browser, with mutants that measure what each monitor kills.</li>
+  </ol>
+  <h3>Research questions</h3>
+  <ol>
+   <li>Can a proved model of a 3D standard's semantics find real defects in mature implementations? (So far: yes, in two.)</li>
+   <li>Where the standard is silent, such as fan-in order or the loop rule, can proofs tell harmless freedom from behaviour content authors can see?</li>
+   <li>What does formalisation cost, in proof lines and hours per clause, and which clauses repay it?</li>
+  </ol>
+  <h3>Evaluation plan</h3>
+  <ul>
+   <li>Run the oracle against X_ITE, X3DOM, FreeWRL, Castle Game Engine and x3d.wgpu; report every disagreement and whether each maintainer confirmed it.</li>
+   <li>Mutation score: the mutants in this lab and more, per monitor. Which theorems kill which faults? The binding lab already shows one that only replay catches.</li>
+   <li>Proof effort per clause, build time (about 18 s clean), and how stable the proofs stay as Lean and the spec change.</li>
+  </ul>
+  <h3>Threats to validity</h3>
+  <ul>
+   <li>Model fidelity: the Lean model is our reading of the prose. Disagreements need a check against the spec text, as done here for three of six.</li>
+   <li>This page checks the theorems' statements with JavaScript transcriptions of the Lean definitions, not with Lean itself. The package's own oracle runs the Lean code.</li>
+   <li>X_ITE is observed through its scripting interface, at one version, in one browser engine.</li>
+  </ul>
+  <h3>Before submitting</h3>
+  <p>Report the X_ITE binding and event-count issues upstream and ask the X3D working group about the loop rule. Confirm the three open schema disagreements. Extend the oracle to a second JavaScript browser. Likely homes: the ACM Web3D symposium for the X3D audience, or a formal-methods venue such as CPP or ITP for the proof side.</p>
+ </div>
+</section>
+
+</div></main>
+
+<footer class="band"><div class="wrap">
+<p>How the checking works: the theorems are proved in Lean 4.34 (package x3d-spec, 57 theorems, kernel-checked). This page doesn't run Lean. It runs the same definitions transcribed to JavaScript, and checks each theorem's statement against what the implementation under test does. Mutants are deliberate faults, labelled with a red dot.</p>
+<p>X3D rendering by X_ITE 16.9.1, loaded from the jsDelivr CDN. Clause numbers refer to ISO/IEC 19775-1.</p>
+</div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/x_ite@16.9.1/dist/x_ite.min.js"></script>
+<script>
+/*APP*/
+</script>
+</body>
+</html>

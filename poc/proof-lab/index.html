@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lean × X3D proof lab</title>
+<meta name="claude:search" content="An interactive lab where a real X3D browser (X_ITE) runs scenes and theorems proved in Lean 4 watch it as live monitors. You edit ROUTE graphs, binding stacks, TimeSensors, Transforms, a BRDF and field types, switch in deliberately broken implementations, and watch each theorem catch the fault and the fix heal it. It looks like a lab bench: a concrete-grey 3D stage beside a column of theorem status lights, with a findings page and a research paper outline. Also known as a formal verification demo, test oracle, or property-based testing playground for X3D.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111111,#f1f1ee);--mute:light-dark(#55554f,#b5b5ae);--plane:light-dark(#d8d8d4,#2a2a28);--plane2:light-dark(#ececea,#222221);--line:light-dark(#c4c4bf,#3d3d3a);--yel:#ffe600;--ok:light-dark(#17703f,#4cc283);--bad:light-dark(#c4261b,#ff6b5e);--gap:light-dark(#8a6a00,#ffd84d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+code{font-size:.86em;overflow-wrap:anywhere}
+pre{overflow-x:auto;margin:0}
+a{color:inherit}
+.band{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1320px;margin:0 auto}
+header{padding-top:22px;padding-bottom:6px}
+header .wrap{display:flex;flex-wrap:wrap;gap:6px 28px;align-items:baseline}
+h1{font-size:clamp(28px,3.4vw,42px);line-height:1.05;margin:0;font-weight:600;letter-spacing:-.01em}
+header p{margin:0;color:var(--mute);max-width:62ch}
+nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.tabs .wrap{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav.tabs button{flex:none;font:inherit;font-weight:500;background:none;border:0;color:var(--mute);padding:12px 14px;min-height:46px;border-bottom:3px solid transparent;cursor:pointer}
+nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
+nav.tabs button:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+main{padding-top:18px;padding-bottom:40px}
+.lab{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:980px){.lab{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;background:#d8d8d4;border-radius:4px;overflow:hidden}
+x3d-canvas{display:block;width:100%;aspect-ratio:16/10;height:auto}
+.stage .ov{position:absolute;inset:0;pointer-events:none}
+.stage .ov span{position:absolute;transform:translate(-50%,-50%);font:600 15px/1 "Hanken Grotesk",sans-serif;color:#111;background:#ffffffcc;border-radius:3px;padding:3px 6px}
+.stage .cap{position:absolute;left:10px;bottom:6px;right:10px;font-size:13px;color:#222;display:flex;gap:12px;flex-wrap:wrap;pointer-events:none}
+.stage .cap span{background:#ffffffd9;padding:3px 8px;border-radius:3px}.stage .cap b{font-weight:600}
+.nogl{padding:40px 24px;color:#222;font-size:15px}
+.ctl{margin-top:14px;display:grid;gap:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row>.lbl{font-weight:600;font-size:15px;margin-right:4px;min-width:7.5em}
+button.b,.seg label{font:inherit;font-size:15px;font-weight:500;min-height:44px;padding:8px 14px;border-radius:4px;border:1px solid var(--line);background:var(--plane2);color:var(--ink);cursor:pointer}
+button.b:hover{border-color:var(--ink)}
+button.b.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.b.heal{background:var(--yel);color:#111;border-color:#111}
+button.b:disabled{opacity:.45;cursor:default}
+button.chip{font:inherit;font-weight:600;min-width:44px;min-height:44px;border-radius:22px;border:1px solid var(--line);background:var(--plane2);color:var(--ink);cursor:pointer}
+button.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{display:inline-flex;align-items:center}
+.seg input:checked+label{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg input:focus-visible+label{outline:2px solid var(--ink);outline-offset:2px}
+.seg label.mut::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--bad);margin-right:8px}
+.seg label.live::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--ok);margin-right:8px}
+select,input[type=number]{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border-radius:4px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.sl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 14px}
+.sl label{display:grid;font-size:14px;color:var(--mute)}
+.sl label b{color:var(--ink);font-weight:500}
+input[type=range]{width:100%;min-height:32px;accent-color:#111}
+:root[data-theme=dark] input[type=range]{accent-color:#f1f1ee}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) input[type=range]{accent-color:#f1f1ee}}
+.note{font-size:14px;color:var(--mute);margin:0}
+.side{display:grid;gap:14px}
+.side h2,.sec h2{font-size:20px;margin:0;font-weight:600}
+.score{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--mute)}
+.score b{font-size:22px;color:var(--ink);font-weight:600;margin-right:4px}
+ul.ver{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.th{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;padding:10px 12px;border-radius:4px;background:var(--plane2);border-left:4px solid var(--line)}
+.th .dot{width:12px;height:12px;border-radius:50%;margin-top:6px;background:var(--line)}
+.th.ok{border-left-color:var(--ok)}.th.ok .dot{background:var(--ok)}
+.th.bad{border-left-color:var(--bad)}.th.bad .dot{background:var(--bad)}
+.th.gap{border-left-color:var(--gap)}.th.gap .dot{background:var(--gap)}
+.th .st{font-size:13px;font-weight:600;color:var(--mute);white-space:nowrap}
+.th.ok .st{color:var(--ok)}.th.bad .st{color:var(--bad)}.th.gap .st{color:var(--gap)}
+.th p{margin:0}
+.th .says{font-weight:500;line-height:1.35}
+.th .meta{font-size:13px;color:var(--mute)}
+.th .det{font-size:14px;margin-top:4px}
+.th details{margin-top:4px;font-size:13px}
+.th summary{cursor:pointer;color:var(--mute);min-height:28px}
+.th pre{font-size:12.5px;background:var(--bg);padding:8px;border-radius:3px;white-space:pre-wrap;word-break:break-word}
+.log{font:13px/1.5 "JetBrains Mono",monospace;background:var(--plane2);border-radius:4px;padding:10px 12px;max-height:220px;overflow:auto;margin:0;white-space:pre-wrap}
+.log .bad{color:var(--bad)}.log .ok{color:var(--ok)}.log .gap{color:var(--gap)}
+.about{margin-top:26px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;border-top:1px solid var(--line);padding-top:18px}
+@media(max-width:780px){.about{grid-template-columns:minmax(0,1fr)}}
+.about h3{margin:0 0 6px;font-size:17px}
+.about p,.about ol{margin:0 0 10px;max-width:68ch}
+.about ol{padding-left:1.2em}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600}
+td.y{color:var(--ok)}td.n{color:var(--bad)}
+.stack{display:flex;gap:18px;flex-wrap:wrap}
+.stack>div{display:grid;gap:4px;align-content:start;min-width:120px}
+.stack h4{margin:0;font-size:14px;color:var(--mute);font-weight:500}
+.stack span{display:block;padding:6px 10px;border-radius:3px;background:var(--plane);font-weight:600;font-size:14px}
+.stack span.top{background:var(--ink);color:var(--bg)}
+.stack span.d{font-weight:400;color:var(--mute)}
+canvas.chart{display:block;width:100%;height:130px;background:var(--plane2);border-radius:4px}
+.sec{display:none}
+.sec.on{display:block}
+.find{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;margin:14px 0 30px}
+.find article{background:var(--plane2);border-radius:4px;padding:14px 16px;border-top:4px solid var(--line)}
+.find article.hit{border-top-color:var(--yel)}
+.find h3{margin:0 0 6px;font-size:17px;line-height:1.3}
+.find p{margin:0 0 6px;font-size:15px}
+.find .k{font-size:13px;color:var(--mute)}
+.paper{max-width:860px}
+.paper h3{font-size:18px;margin:22px 0 6px}
+.paper p,.paper li{max-width:72ch}
+.paper .ttl{font-size:clamp(22px,2.4vw,30px);line-height:1.15;font-weight:600;margin:8px 0}
+.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:3px;background:var(--plane);margin-right:6px}
+footer{border-top:1px solid var(--line);padding-top:16px;padding-bottom:30px;font-size:14px;color:var(--mute)}
+footer p{max-width:90ch;margin:0 0 6px}
+@media(max-width:700px){.stage .cap{position:static;padding:8px 10px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Lean × X3D proof lab</h1>
+<p>A real X3D browser runs each scene while theorems proved in Lean watch it. Break it, see which theorem catches it, then heal it.</p>
+</div></header>
+
+<nav class="tabs band" aria-label="Labs"><div class="wrap" role="tablist" id="tabs">
+<button role="tab" id="t-cascade" data-lab="cascade" aria-selected="true">ROUTE cascade</button>
+<button role="tab" id="t-binding" data-lab="binding" aria-selected="false">Binding stack</button>
+<button role="tab" id="t-time" data-lab="time" aria-selected="false">TimeSensor</button>
+<button role="tab" id="t-transform" data-lab="transform" aria-selected="false">Transform</button>
+<button role="tab" id="t-brdf" data-lab="brdf" aria-selected="false">BRDF</button>
+<button role="tab" id="t-schema" data-lab="schema" aria-selected="false">Field types</button>
+<button role="tab" id="t-findings" data-lab="findings" aria-selected="false">Findings and paper</button>
+</div></nav>
+
+<main class="band"><div class="wrap">
+
+<div class="lab" id="labview">
+ <div>
+  <div class="stage" id="stage">
+   <x3d-canvas id="x3d" splashScreen="false" contextMenu="false" notifications="false" timings="false" contentScale="auto"></x3d-canvas>
+   <div class="ov" id="ov"></div>
+   <div class="cap" id="cap"></div>
+  </div>
+
+  <!-- ROUTE cascade controls -->
+  <div class="ctl sec" data-for="cascade">
+   <div class="row"><span class="lbl">Implementation</span><div class="seg" id="ca-impl">
+    <input type="radio" name="ca-impl" id="ca-i-xite" value="xite" checked><label for="ca-i-xite" class="live">X_ITE 16.9.1, live</label>
+    <input type="radio" name="ca-impl" id="ca-i-lean" value="lean"><label for="ca-i-lean">Lean model</label>
+    <input type="radio" name="ca-impl" id="ca-i-noloop" value="noloop"><label for="ca-i-noloop" class="mut">No loop rule</label>
+    <input type="radio" name="ca-impl" id="ca-i-fanout" value="fanout"><label for="ca-i-fanout" class="mut">Drops fan-out</label>
+   </div></div>
+   <div class="row"><span class="lbl">ROUTE graph</span>
+    <select id="ca-preset" aria-label="Preset graph">
+     <option value="loop">Loop with exits</option><option value="fanin">Fan-in</option><option value="diamond">Diamond</option><option value="two">Two loops</option><option value="chain">Chain</option><option value="none">Empty</option>
+    </select>
+    <span class="note">Click a sphere, then another, to add or remove a ROUTE (<code>scale_changed → set_scale</code>).</span>
+   </div>
+   <div class="row"><span class="lbl">Inject at</span><span id="ca-inj" class="row"></span><span class="note">Values 1.6, 0.6, 1.25 in the order you pick.</span></div>
+   <div class="row"><span class="lbl">Schedule</span><div class="seg">
+    <input type="radio" name="ca-s" id="ca-s-first" value="first" checked><label for="ca-s-first">First enabled ROUTE</label>
+    <input type="radio" name="ca-s" id="ca-s-rand" value="random"><label for="ca-s-rand">Random</label>
+   </div><span class="note">For the Lean model; X_ITE picks its own order.</span></div>
+   <div class="row"><button class="b pri" id="ca-run">Run cascade</button><button class="b" id="ca-many">300 random schedules</button><button class="b heal" id="ca-heal" hidden>Heal: use the Lean model</button></div>
+   <div class="row note" id="ca-routes"></div>
+  </div>
+
+  <!-- Binding controls -->
+  <div class="ctl sec" data-for="binding">
+   <div class="row"><span class="lbl">Implementation</span><div class="seg">
+    <input type="radio" name="bi-impl" id="bi-i-xite" value="xite" checked><label for="bi-i-xite" class="live">X_ITE 16.9.1, live</label>
+    <input type="radio" name="bi-impl" id="bi-i-wgpu" value="wgpu"><label for="bi-i-wgpu" class="mut">x3d.wgpu before the fix</label>
+    <input type="radio" name="bi-impl" id="bi-i-fix" value="fix"><label for="bi-i-fix">x3d.wgpu with the fix</label>
+    <input type="radio" name="bi-impl" id="bi-i-dup" value="dup" ><label for="bi-i-dup" class="mut">Pushes duplicates</label>
+   </div></div>
+   <div class="row"><span class="lbl">set_bind</span><span id="bi-ops" class="row"></span></div>
+   <div class="row"><span class="lbl">Scripts</span>
+    <button class="b" id="bi-p1">x3d.wgpu bug: unbind V0, bind V1</button>
+    <button class="b" id="bi-p2">X_ITE bug: bind V1, bind V2, unbind V1, unbind V2</button>
+   </div>
+   <div class="row"><button class="b pri" id="bi-search">Search every sequence up to 5 steps</button><button class="b" id="bi-replay" disabled>Replay shortest counterexample</button><button class="b" id="bi-reset">Reset</button><button class="b heal" id="bi-heal" hidden>Heal: apply the fix</button></div>
+   <div class="stack" id="bi-stack"></div>
+  </div>
+
+  <!-- Time controls -->
+  <div class="ctl sec" data-for="time">
+   <div class="row"><span class="lbl">Implementation</span><div class="seg">
+    <input type="radio" name="tm-impl" id="tm-i-xite" value="xite" checked><label for="tm-i-xite" class="live">X_ITE TimeSensor, live</label>
+    <input type="radio" name="tm-impl" id="tm-i-fmod" value="fmod"><label for="tm-i-fmod" class="mut">Plain fmod</label>
+    <input type="radio" name="tm-impl" id="tm-i-drift" value="drift"><label for="tm-i-drift" class="mut">Counts paused time</label>
+    <input type="radio" name="tm-impl" id="tm-i-wrap" value="wrap"><label for="tm-i-wrap" class="mut">Never wraps</label>
+   </div></div>
+   <div class="sl"><label>cycleInterval <b id="tm-cv">2.0 s</b><input type="range" id="tm-c" min="0.5" max="4" step="0.1" value="2"></label>
+    <label class="row" style="display:flex"><input type="checkbox" id="tm-loop" style="width:22px;height:22px"> <b>loop</b></label></div>
+   <div class="row"><button class="b pri" id="tm-start">Start</button><button class="b" id="tm-pause">Pause</button><button class="b" id="tm-resume">Resume</button><button class="b" id="tm-stop">Stop</button><button class="b heal" id="tm-heal" hidden>Heal: use the live TimeSensor</button></div>
+   <canvas class="chart" id="tm-chart" aria-label="fraction_changed over time"></canvas>
+   <p class="note">Dark line: fraction from the implementation. Yellow: what the Lean definition gives for the same elapsed time. Grey bands: paused.</p>
+  </div>
+
+  <!-- Transform controls -->
+  <div class="ctl sec" data-for="transform">
+   <div class="row"><span class="lbl">Code under test</span><div class="seg">
+    <input type="radio" name="xf-impl" id="xf-i-code" value="code" checked><label for="xf-i-code">x3d.wgpu factored form</label>
+    <input type="radio" name="xf-impl" id="xf-i-noc" value="nocenter"><label for="xf-i-noc" class="mut">Forgets −C</label>
+    <input type="radio" name="xf-impl" id="xf-i-sr" value="srnoinv"><label for="xf-i-sr" class="mut">SR, not SR⁻¹</label>
+    <input type="radio" name="xf-impl" id="xf-i-ord" value="order"><label for="xf-i-ord" class="mut">Scale after rotation</label>
+    <input type="radio" name="xf-impl" id="xf-i-un" value="unnorm"><label for="xf-i-un" class="mut">Axis not normalised</label>
+   </div></div>
+   <div class="sl" id="xf-sl"></div>
+   <div class="row"><button class="b pri" id="xf-rand">Check 10,000 random Transforms</button><button class="b heal" id="xf-heal" hidden>Heal: use the factored form</button></div>
+  </div>
+
+  <!-- BRDF controls -->
+  <div class="ctl sec" data-for="brdf">
+   <div class="row"><span class="lbl">Sheen scaling</span><div class="seg">
+    <input type="radio" name="br-form" id="br-f-s" value="simple" checked><label for="br-f-s" class="mut">1 − m·E(n·v)</label>
+    <input type="radio" name="br-form" id="br-f-k" value="khr"><label for="br-f-k">KHR: min of both directions</label>
+   </div></div>
+   <div class="sl" id="br-sl"></div>
+   <div class="row"><span class="lbl">Albedo curve E</span><select id="br-e" aria-label="Sheen albedo curve"><option value="fit">Falls with angle (illustrative)</option><option value="steep">Steep near grazing</option><option value="const">Constant</option></select><button class="b heal" id="br-heal" hidden>Heal: use the KHR form</button></div>
+  </div>
+
+  <!-- Schema controls -->
+  <div class="ctl sec" data-for="schema">
+   <div class="row"><span class="lbl">ROUTE</span><select id="sc-src" aria-label="Source field"></select><span>→</span><select id="sc-dst" aria-label="Destination field"></select></div>
+   <div class="row"><button class="b pri" id="sc-try">Add it in X_ITE, live</button><button class="b" id="sc-all">Try all 80 pairs live</button><button class="b" id="sc-clear">Remove live ROUTEs</button></div>
+   <div id="sc-verdict" class="tbl"></div>
+  </div>
+ </div>
+
+ <aside class="side" aria-label="Verifier">
+  <div class="row" style="justify-content:space-between"><h2>Theorems watching</h2><div class="score" id="score"></div></div>
+  <ul class="ver" id="ver"></ul>
+  <h2>Event log</h2>
+  <pre class="log" id="log" aria-live="polite"></pre>
+ </aside>
+</div>
+
+<section class="about sec" data-for="cascade">
+ <div><h3>What to try</h3><ol>
+  <li>Run the Loop with exits graph on X_ITE. Node 3 gets two events, one from each side, and X_ITE forwards both to node 4: one field sent two events in one timestamp. It also never fires the ROUTE that closes the loop back into node 0.</li>
+  <li>Pick No loop rule and run it. The cascade never ends, and the bound from <code>fired_le_routes</code> catches it. Heal it and every light goes green.</li>
+  <li>Pick the Fan-in preset. Node 3 can end at 1.6 or 0.6. The Lean model proves both are legal, so the spec has to say which, or say it doesn't matter.</li></ol></div>
+ <div><h3>What it shows</h3><p>19775-1 4.4.8.3 says nodes "shall produce at most one event per field per timestamp", so each ROUTE carries at most one event, and it leaves the firing order open. The Lean model turns that into theorems that hold for every order: the cascade ends, it reaches exactly the nodes reachable from the injection, and every enabled ROUTE fires once. X_ITE reaches the right nodes, but it breaks two of the laws. After a fan-in, it forwards every incoming event instead of one. And it cuts loops one step early, at the input that would close them.</p></div>
+</section>
+<section class="about sec" data-for="binding">
+ <div><h3>What to try</h3><ol>
+  <li>Run the X_ITE bug script on the live browser. At the last step X_ITE binds V1, the Viewpoint you just unbound. The Lean model binds V0.</li>
+  <li>Pick x3d.wgpu before the fix and run its script. V0 gets isBound FALSE without ever getting TRUE.</li>
+  <li>Press Search. It checks every sequence of up to five set_bind events and replays the shortest one that disagrees. Then Heal.</li></ol></div>
+ <div><h3>What it shows</h3><p>19775-1 7.2.2 says a set_bind FALSE removes the node from the stack, wherever it is. X_ITE 16.9.1 only removes it from the top: its <code>BindableStack.update</code> pops the bound node and leaves the rest. x3d.wgpu had a different bug: it pushed Viewpoint 0 back onto an empty stack without telling anyone. The same proved model, <code>setBind</code>, catches both. Note that the per-node alternation check misses X_ITE's bug: only a replay against the model sees it.</p></div>
+</section>
+<section class="about sec" data-for="time">
+ <div><h3>What to try</h3><ol>
+  <li>Start a two-second cycle without loop on X_ITE. At the end the fraction is exactly 1 and the ball stops at the right.</li>
+  <li>Pick Plain fmod and do the same. The last fraction is 0, so the ball jumps back to the start: <code>frac_eq_one_iff</code> fails.</li>
+  <li>Pick Counts paused time, then start, pause and resume. The elapsed time keeps running during the pause.</li></ol></div>
+ <div><h3>What it shows</h3><p>19775-1 8.4.1 defines fraction_changed as the time into the cycle divided by cycleInterval, except that a whole number of cycles gives 1, not 0. In Lean that is <code>fracNum</code>, and its theorems say it stays in (0, 1], equals 1 exactly at cycle ends, repeats each cycle, and that elapsed time never decreases and stands still while paused. The yellow ball runs the Lean definition on the implementation's own elapsed time, so any gap between the balls is a gap from the spec.</p></div>
+</section>
+<section class="about sec" data-for="transform">
+ <div><h3>What to try</h3><ol>
+  <li>Move any slider. The yellow dots are the box corners as the code under test computes them; the box is X_ITE's own Transform. They stay locked together.</li>
+  <li>Pick Forgets −C and move the center. The dots slide away, and the theorem names the corner that's wrong.</li>
+  <li>Pick Axis not normalised. Nothing breaks until you pick a rotation axis like 1 1 1. Then <code>rot_orthogonal</code> predicts the error exactly: R·Rᵀ = |q|⁴·I.</li></ol></div>
+ <div><h3>What it shows</h3><p>19775-1 10.4.4 defines a Transform as seven matrices: T·C·R·SR·S·SR⁻¹·C⁻¹. Renderers never multiply seven matrices. They use a factored form, and <code>code_eq_spec</code> proves the factored form equal to the seven-matrix one for every input, over any commutative ring. The page checks it numerically too, so you can see the residual sit at rounding level. The quaternion theorems are the reason rotations compose: <code>rot_mul</code> and <code>norm2_mul</code>.</p></div>
+</section>
+<section class="about sec" data-for="brdf">
+ <div><h3>What to try</h3><ol>
+  <li>The surface is f(l,v) − f(v,l) over light angle (left to right) and view angle (front to back). Physics wants it flat: light paths reverse.</li>
+  <li>With sheen on, the common one-direction form bends it. Drag the sliders: the Lean residual stays at rounding level, because <code>withSheen_defect</code> gives the bend exactly.</li>
+  <li>Press Heal or pick the KHR form. The surface goes flat. Constant E does it too, which the theorem also predicts.</li></ol></div>
+ <div><h3>What it shows</h3><p>The base GGX layer and the coat are reciprocal by proof (<code>ggxDV_symm</code>, <code>baseCoat_reciprocal</code>). Scaling the base by 1 − m·E(n·v) breaks reciprocity by exactly (1 − fc)·base·m·(E(n·l) − E(n·v)). This is a glTF result as much as an X3D one: it's the KHR_materials_sheen albedo scaling, whose full form takes the minimum over both directions. The E curves here are illustrative; the theorem holds for any E.</p></div>
+</section>
+<section class="about sec" data-for="schema">
+ <div><h3>What to try</h3><ol>
+  <li>Route ScalarInterpolator.value_changed (SFFloat) to ParticleSystem.particleLifetime. The standard says yes. X_ITE refuses it.</li>
+  <li>Now route TimeSensor.cycleTime (SFTime) to the same field. The standard says no, X_ITE accepts, and the particles get a lifetime of about 57 years, the current time in seconds.</li>
+  <li>Press Try all 80 pairs. Every disagreement with the standard comes from the list that <code>encodings_disagree_exactly</code> proves.</li></ol></div>
+ <div><h3>What it shows</h3><p>19775-1 4.4.8.2 allows a ROUTE only between fields of the same type, from an output to an input. Both field tables are generated: one from the standard's object model through x3d.py, one from X_ITE's sources. Lean decides the comparison by kernel evaluation over 266 and 299 nodes and finds exactly six disagreements. Three are confirmed against the standard's text: particleLifetime and the two BufferAudioSource loop times are SFFloat.</p></div>
+</section>
+
+<section class="sec" data-for="findings" id="findings">
+ <h2 style="font-size:clamp(24px,2.6vw,32px);margin:4px 0 4px">What the model found, and the paper it could become</h2>
+ <p class="note">Each finding is reproducible in this page or in the x3d-spec package (Lean 4.34, 57 theorems, all proved, standard axioms only).</p>
+ <div class="find">
+  <article class="hit"><h3>X_ITE 16.9.1 keeps unbound Viewpoints in its stack</h3><p>A set_bind FALSE to a node below the top is ignored. 19775-1 7.2.2 says it is removed. Later that node gets bound again by surprise.</p><p class="k">Binding lab · found live in this page · confirmed in X_ITE's source · not yet reported upstream</p></article>
+  <article class="hit"><h3>x3d.wgpu sent isBound FALSE with no TRUE before it</h3><p>An emptied stack silently got Viewpoint 0 back. 632 of 5,000 random oracle cases disagreed; with the fix, 0. The full suite still passes, 435 tests.</p><p class="k">Binding lab · patch ready, not pushed</p></article>
+  <article class="hit"><h3>Six field-type disagreements between X_ITE and the standard</h3><p>Three are confirmed against the spec text: ParticleSystem.particleLifetime and BufferAudioSource.loopStart and loopEnd are SFFloat. X_ITE refuses ROUTEs the standard allows, and accepts ones it forbids.</p><p class="k">Field types lab · decided by kernel evaluation · three still to confirm</p></article>
+  <article class="hit"><h3>X_ITE sends two events from one field in one timestamp</h3><p>After a fan-in, X_ITE forwards each incoming event, so the next ROUTE carries two. 4.4.8.3 allows one event per field per timestamp. Separately, it cuts loops one step before the spec's rule would. That second one is a reading question for the X3D working group.</p><p class="k">Cascade lab · found live in this page · not yet reported upstream</p></article>
+  <article><h3>Fan-in is order-dependent, by proof</h3><p><code>fan_in_order_dependent</code> exhibits two legal schedules with different results. X_ITE resolves it by the order fields were set.</p><p class="k">Cascade lab · the spec leaves it open</p></article>
+  <article><h3>A common sheen form isn't reciprocal</h3><p>The one-direction albedo scaling breaks Helmholtz reciprocity by an exact, proved amount. The KHR min form restores it.</p><p class="k">BRDF lab · applies to glTF too</p></article>
+ </div>
+
+ <h2>Beyond X3D</h2>
+ <div class="tbl"><table>
+  <thead><tr><th>Standard</th><th>Where Lean fits</th><th>Where it doesn't</th></tr></thead>
+  <tbody>
+   <tr><td>glTF 2.0</td><td>KHR_interactivity behaviour graphs raise the same termination and ordering questions as ROUTEs. Material extensions: reciprocity and energy bounds. TRS, quaternions, animation interpolation.</td><td>The JSON schema checks the glTF-Validator already does.</td></tr>
+   <tr><td>Vulkan</td><td>A narrow slice, such as image layout transitions and synchronization hazards, used as an oracle against the validation layers on generated command streams.</td><td>The thousands of prose valid-usage rules, one by one.</td></tr>
+   <tr><td>OpenUSD</td><td>Layer composition and the strength order of composition arcs: a small rule system with real ambiguity.</td><td>Asset data.</td></tr>
+   <tr><td>IFC, STEP</td><td>EXPRESS WHERE rules decided over generated tables, the way the X3D field tables are here.</td><td>Geometry kernels.</td></tr>
+  </tbody></table></div>
+
+ <div class="paper">
+  <h2 style="margin-top:30px">A research paper: yes</h2>
+  <p>There is a paper here, and the lab is its artefact. The new part isn't "Lean proves a theorem about graphics". It's a working loop: a proved model of a 3D standard's run-time semantics, plus schemas generated from the standard, used as a referee between independent browsers. It has found bugs in two of them.</p>
+  <p class="ttl">Proved semantics as a test oracle for X3D: machine-checked event cascades, binding stacks and field types, with differential testing of browsers</p>
+  <h3>Abstract</h3>
+  <p>X3D defines run-time behaviour in prose: ROUTE cascades, binding stacks, time-dependent nodes. Its browsers implement that prose independently and disagree in ways no schema validator can see. We formalise the core of ISO/IEC 19775-1 in Lean 4 and prove 57 theorems: cascade termination and reachability, binding-stack event laws, TimeSensor fraction laws, the factored Transform, quaternion composition and BRDF reciprocity. We generate field tables from the standard's object model and from a browser's sources, and decide their differences in the Lean kernel. We then use the proved definitions as an oracle against implementations. The oracle found a binding-stack defect in a Rust/WebGPU browser (632 of 5,000 cases, fixed), three event-model deviations in X_ITE (binding stack, events per field per timestamp, loop cutting), six field-type disagreements, and a non-reciprocal sheen form in common use.</p>
+  <h3>Contributions</h3>
+  <ol>
+   <li>A Lean 4 model of X3D event cascades, bindable stacks and TimeSensor timing, with proofs that hold for every firing order the spec allows.</li>
+   <li>Schema facts decided over generated tables: 266 standard nodes and 299 X_ITE nodes, six exact disagreements, ROUTE-table soundness for x3d.wgpu.</li>
+   <li>A differential oracle and its results on two browsers, with a fix and regression tests for one.</li>
+   <li>Proofs for the Transform factorisation and BRDF reciprocity, including an exact defect formula for one-direction sheen scaling.</li>
+   <li>A loom graph that links each theorem to spec clauses, nodes, fields, code and tests.</li>
+   <li>This lab, as an executable artefact: monitors derived from the theorems, live against a real browser, with mutants that measure what each monitor kills.</li>
+  </ol>
+  <h3>Research questions</h3>
+  <ol>
+   <li>Can a proved model of a 3D standard's semantics find real defects in mature implementations? (So far: yes, in two.)</li>
+   <li>Where the standard is silent, such as fan-in order or the loop rule, can proofs tell harmless freedom from behaviour content authors can see?</li>
+   <li>What does formalisation cost, in proof lines and hours per clause, and which clauses repay it?</li>
+  </ol>
+  <h3>Evaluation plan</h3>
+  <ul>
+   <li>Run the oracle against X_ITE, X3DOM, FreeWRL, Castle Game Engine and x3d.wgpu; report every disagreement and whether each maintainer confirmed it.</li>
+   <li>Mutation score: the mutants in this lab and more, per monitor. Which theorems kill which faults? The binding lab already shows one that only replay catches.</li>
+   <li>Proof effort per clause, build time (about 18 s clean), and how stable the proofs stay as Lean and the spec change.</li>
+  </ul>
+  <h3>Threats to validity</h3>
+  <ul>
+   <li>Model fidelity: the Lean model is our reading of the prose. Disagreements need a check against the spec text, as done here for three of six.</li>
+   <li>This page checks the theorems' statements with JavaScript transcriptions of the Lean definitions, not with Lean itself. The package's own oracle runs the Lean code.</li>
+   <li>X_ITE is observed through its scripting interface, at one version, in one browser engine.</li>
+  </ul>
+  <h3>Before submitting</h3>
+  <p>Report the X_ITE binding and event-count issues upstream and ask the X3D working group about the loop rule. Confirm the three open schema disagreements. Extend the oracle to a second JavaScript browser. Likely homes: the ACM Web3D symposium for the X3D audience, or a formal-methods venue such as CPP or ITP for the proof side.</p>
+ </div>
+</section>
+
+</div></main>
+
+<footer class="band"><div class="wrap">
+<p>How the checking works: the theorems are proved in Lean 4.34 (package x3d-spec, 57 theorems, kernel-checked). This page doesn't run Lean. It runs the same definitions transcribed to JavaScript, and checks each theorem's statement against what the implementation under test does. Mutants are deliberate faults, labelled with a red dot.</p>
+<p>X3D rendering by X_ITE 16.9.1, loaded from the jsDelivr CDN. Clause numbers refer to ISO/IEC 19775-1.</p>
+</div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/x_ite@16.9.1/dist/x_ite.min.js"></script>
+<script>
+{
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const frames = n => new Promise(r => { let k = 0; const f = () => (++k >= n ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); });
+const sci = x => { const a = Math.abs(x); return a === 0 ? '0' : a < 1e-3 || a >= 1e5 ? x.toExponential(1) : (+x.toFixed(3)).toString(); };
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const radio = name => ($(`input[name="${name}"]:checked`) || {}).value;
+
+/* ---------- X3D browser ---------- */
+let B = null, S = null, xok = false, worldLab = null;
+async function loadWorld(xml) {
+  const scene = await B.createX3DFromString(xml);
+  await B.replaceWorld(scene);
+  S = B.currentScene;
+  await frames(3);
+  return S;
+}
+const nn = name => S.getNamedNode(name);
+const xnow = () => (B && B.getCurrentTime ? B.getCurrentTime() : Date.now() / 1000);
+const V3 = (x, y, z) => new X3D.SFVec3f(x, y, z);
+const COL = (r, g, b) => new X3D.SFColor(r, g, b);
+const BG = "<Background skyColor='0.847 0.847 0.831'/>";
+const head = "<X3D profile='Full' version='4.0'><Scene>";
+
+/* ---------- verifier panel ---------- */
+const STL = { idle: 'not run', ok: 'holds', bad: 'fails', gap: 'reading differs', na: 'n/a' };
+let VER = [], open = new Set();
+function setTheorems(list) { VER = list.map(t => ({ ...t, st: 'idle', det: t.hint || '' })); drawVer(); }
+function mark(id, st, det) { const t = VER.find(x => x.id === id); if (!t) return; t.st = st; t.det = det || ''; drawVer(); }
+function drawVer() {
+  $('#ver').innerHTML = VER.map(t => `<li class="th ${t.st}" data-id="${t.id}"><span class="dot" aria-hidden="true"></span><div><p class="says">${esc(t.says)}</p><p class="meta"><code>${esc(t.lean)}</code>${t.clause ? ` · ${esc(t.clause)}` : ''}${t.kind ? ` · ${esc(t.kind)}` : ''}</p>${t.det ? `<p class="det">${esc(t.det)}</p>` : ''}<details${open.has(t.id) ? ' open' : ''}><summary>Lean statement</summary><pre>${esc(t.stmt)}</pre></details></div><span class="st">${STL[t.st]}</span></li>`).join('');
+  const c = k => VER.filter(t => t.st === k).length;
+  $('#score').innerHTML = `<span><b>${c('ok')}</b>hold</span><span><b>${c('bad')}</b>fail</span>${c('gap') ? `<span><b>${c('gap')}</b>differ</span>` : ''}`;
+}
+$('#ver').addEventListener('toggle', e => { const li = e.target.closest('li'); if (!li) return; e.target.open ? open.add(li.dataset.id) : open.delete(li.dataset.id); }, true);
+function log(text, cls) {
+  const el = $('#log'), line = document.createElement('div');
+  if (cls) line.className = cls;
+  line.textContent = text;
+  el.prepend(line);
+  while (el.childNodes.length > 80) el.lastChild.remove();
+}
+function cap(html) { $('#cap').innerHTML = html; }
+function ov(html) { $('#ov').innerHTML = html; }
+
+/* =====================================================================
+   1. ROUTE cascade  (Events/Cascade.lean)
+   ===================================================================== */
+const CA = { routes: [], inj: [0], sel: null, h: [], glow: [0, 0, 0, 0, 0, 0], mats: [], sn: [], last: null, busy: false };
+const VALS = [1.6, 0.6, 1.25];
+const PRE = {
+  loop: { r: [[0, 1], [1, 2], [2, 0], [1, 3], [2, 3], [3, 4]], i: [0] },
+  fanin: { r: [[1, 3], [2, 3], [3, 4]], i: [1, 2] },
+  diamond: { r: [[0, 1], [0, 2], [1, 3], [2, 3]], i: [0] },
+  two: { r: [[0, 1], [1, 0], [1, 2], [2, 3], [3, 4], [4, 2], [4, 5]], i: [0] },
+  chain: { r: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]], i: [0] },
+  none: { r: [], i: [0] }
+};
+const MAXR = 16;
+const cpos = i => { const a = Math.PI / 2 - i * Math.PI / 3; return [3.2 * Math.cos(a), 3.2 * Math.sin(a)]; };
+const caXML = () => head + BG + "<NavigationInfo type='\"NONE\"'/><Viewpoint position='0 0 12.5' fieldOfView='0.7854'/>" +
+  [0, 1, 2, 3, 4, 5].map(i => { const [x, y] = cpos(i); return `<Transform translation='${x} ${y} 0'><TouchSensor DEF='K${i}' description='node ${i}'/><Transform DEF='S${i}'><Shape><Appearance><Material DEF='M${i}' diffuseColor='0.16 0.16 0.16' specularColor='0.35 0.35 0.35' shininess='0.4'/></Appearance><Sphere radius='0.42'/></Shape></Transform></Transform>`; }).join('') +
+  [...Array(MAXR)].map((_, k) => `<Transform DEF='R${k}' scale='0 0 0'><Shape><Appearance><Material DEF='RM${k}' diffuseColor='0 0 0' emissiveColor='0.45 0.45 0.43'/></Appearance><Cylinder radius='0.035' height='1'/></Shape></Transform><Transform DEF='A${k}' scale='0 0 0'><Shape><Appearance><Material DEF='AM${k}' diffuseColor='0 0 0' emissiveColor='0.45 0.45 0.43'/></Appearance><Cone bottomRadius='0.14' height='0.34'/></Shape></Transform>`).join('') +
+  '</Scene></X3D>';
+
+const CA_TH = [
+  { id: 'c-le', says: 'Each ROUTE fires at most once, so a cascade delivers at most one event per ROUTE.', lean: 'fired_le_routes', clause: '4.4.8.3', stmt: '(cascade (init routes ev)).fired.length ≤ routes.length', hint: '' },
+  { id: 'c-reach', says: 'The nodes that get events are exactly the nodes reachable from the injected ones.', lean: 'terminal_events_eq_reach', clause: '4.4.8.3', stmt: 'Run (init routes ev) s → Terminal s →\n  ∀ x, x ∈ s.events ↔ Reach routes ev x' },
+  { id: 'c-fired', says: 'When a cascade ends, every ROUTE whose source got an event has fired, once.', lean: 'terminal_fired_iff', clause: '4.4.8.3', stmt: 'Run (init routes ev) s → Terminal s →\n  ∀ q ∈ routes, (q ∈ s.remaining ↔ ¬ Reach routes ev q.src)' },
+  { id: 'c-fan', says: 'Fan-in results depend on firing order; the spec allows every order.', lean: 'fan_in_order_dependent', clause: '4.4.8.3', stmt: '∃ s₁ s₂, two legal runs of fanIn that end with\n  node 2 = 20 and node 2 = 10 respectively' }
+];
+
+function caDraw(state) { // state: per-route 'idle'|'fired'|'miss'
+  if (!xok || worldLab !== 'cascade') return;
+  const R = CA.routes, has = (a, b) => R.some(r => r[0] === a && r[1] === b);
+  for (let k = 0; k < MAXR; k++) {
+    const Rk = nn('R' + k), Ak = nn('A' + k);
+    if (k >= R.length) { Rk.scale = V3(0, 0, 0); Ak.scale = V3(0, 0, 0); continue; }
+    const [a, b] = R[k], pa = cpos(a), pb = cpos(b);
+    let dx = pb[0] - pa[0], dy = pb[1] - pa[1]; const L = Math.hypot(dx, dy); dx /= L; dy /= L;
+    const off = has(b, a) ? 0.16 : 0, px = -dy * off, py = dx * off;
+    const s = [pa[0] + dx * 0.5 + px, pa[1] + dy * 0.5 + py], e = [pb[0] - dx * 0.7 + px, pb[1] - dy * 0.7 + py];
+    const len = Math.hypot(e[0] - s[0], e[1] - s[1]), ang = Math.atan2(dy, dx) - Math.PI / 2;
+    Rk.translation = V3((s[0] + e[0]) / 2, (s[1] + e[1]) / 2, 0); Rk.rotation = new X3D.SFRotation(0, 0, 1, ang); Rk.scale = V3(1, len, 1);
+    Ak.translation = V3(e[0], e[1], 0); Ak.rotation = new X3D.SFRotation(0, 0, 1, ang); Ak.scale = V3(1, 1, 1);
+    const st = (state && state[k]) || 'idle';
+    const c = st === 'fired' ? [0.05, 0.05, 0.05] : st === 'miss' ? [0.85, 0.15, 0.1] : [0.5, 0.5, 0.48];
+    nn('RM' + k).emissiveColor = COL(...c);
+    nn('AM' + k).emissiveColor = st === 'fired' ? COL(1, 0.9, 0) : COL(...c);
+  }
+}
+function caLabels() {
+  if (worldLab !== 'cascade') return;
+  const el = $('#x3d'), w = el.clientWidth, h = el.clientHeight, sc = (Math.min(w, h) / 2) / (12.5 * Math.tan(0.3927));
+  ov([0, 1, 2, 3, 4, 5].map(i => { const [x, y] = cpos(i); const inj = CA.inj.indexOf(i); return `<span style="left:${w / 2 + x * 1.24 * sc}px;top:${h / 2 - y * 1.24 * sc}px">${i}${inj > -1 ? ` · in ${VALS[inj]}` : ''}</span>`; }).join(''));
+}
+function caUI() {
+  $('#ca-inj').innerHTML = [0, 1, 2, 3, 4, 5].map(i => `<button class="chip" data-i="${i}" aria-pressed="${CA.inj.includes(i)}" aria-label="Inject at node ${i}">${i}</button>`).join('');
+  $('#ca-routes').textContent = CA.routes.length ? 'ROUTEs: ' + CA.routes.map(([a, b]) => `${a}→${b}`).join(', ') + (CA.sel !== null ? `  ·  from ${CA.sel}: click a target` : '') : 'No ROUTEs yet: click two spheres.';
+  caLabels(); caDraw(null);
+}
+$('#ca-inj').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.i;
+  CA.inj = CA.inj.includes(i) ? CA.inj.filter(x => x !== i) : CA.inj.length < 3 ? [...CA.inj, i] : CA.inj;
+  caUI();
+});
+function caPick(i) {
+  if (CA.busy) return;
+  if (CA.sel === null) { CA.sel = i; } else if (CA.sel === i) { CA.sel = null; } else {
+    const k = CA.routes.findIndex(r => r[0] === CA.sel && r[1] === i);
+    if (k > -1) CA.routes.splice(k, 1); else if (CA.routes.length < MAXR) CA.routes.push([CA.sel, i]);
+    log(`${k > -1 ? 'removed' : 'added'} ROUTE ${CA.sel}→${i}`);
+    CA.sel = null;
+  }
+  for (let n = 0; n < 6; n++) CA.glow[n] = Math.max(CA.glow[n], 0);
+  caUI();
+}
+$('#ca-preset').addEventListener('change', e => { const p = PRE[e.target.value]; CA.routes = p.r.map(r => r.slice()); CA.inj = p.i.slice(); CA.sel = null; caUI(); log(`preset: ${e.target.selectedOptions[0].text}`); });
+
+function reach(R, inj) { const s = new Set(inj.map(e => e[0])); let ch = true; while (ch) { ch = false; for (const [a, b] of R) if (s.has(a) && !s.has(b)) { s.add(b); ch = true; } } return s; }
+function caModel(R, inj, impl, sched) {
+  const ev = inj.map(e => e.slice()), val = {}, fired = [];
+  inj.forEach(([n, v]) => (val[n] = v));
+  if (impl === 'noloop') { // every event follows every route out of its node, no once-per-timestamp rule
+    const q = inj.map(e => e.slice()); let over = false;
+    while (q.length && !over) {
+      const [a, v] = q.shift();
+      R.forEach(([s, b], i) => { if (over || s !== a) return; if (fired.length >= 60) { over = true; return; } fired.push(i); ev.push([b, v]); val[b] = v; q.push([b, v]); });
+    }
+    return { ev, fired, val, over };
+  }
+  const rem = R.map((_, i) => i).filter(i => impl !== 'fanout' || R.findIndex(r => r[0] === R[i][0]) === i);
+  for (;;) {
+    const en = rem.filter(i => ev.some(e => e[0] === R[i][0]));
+    if (!en.length) break;
+    const k = sched === 'random' ? en[Math.random() * en.length | 0] : en[0];
+    rem.splice(rem.indexOf(k), 1); fired.push(k);
+    const [a, b] = R[k]; ev.push([b, val[a]]); val[b] = val[a];
+  }
+  return { ev, fired, val, over: false };
+}
+function allFinals(R, inj) { // every schedule under the once-per-ROUTE rule
+  const out = {}, seen = new Set(); let budget = 40000;
+  const go = (rem, val, got) => {
+    if (--budget < 0) return;
+    const key = rem.join(',') + '|' + JSON.stringify(val); if (seen.has(key)) return; seen.add(key);
+    const en = rem.filter(i => got.has(R[i][0]));
+    if (!en.length) { for (const n in val) (out[n] = out[n] || new Set()).add(val[n]); return; }
+    for (const k of en) { const [a, b] = R[k]; const g = new Set(got); g.add(b); go(rem.filter(i => i !== k), { ...val, [b]: val[a] }, g); }
+  };
+  const v0 = {}; inj.forEach(([n, v]) => (v0[n] = v));
+  go(R.map((_, i) => i), v0, new Set(inj.map(e => e[0])));
+  return { out, done: budget >= 0 };
+}
+async function caXite(R, inj) {
+  for (const h of CA.h) try { S.deleteRoute(h); } catch (e) { }
+  CA.h = [];
+  CA.sn.forEach(s => (s.scale = V3(1, 1, 1)));
+  await frames(3);
+  for (const [a, b] of R) CA.h.push(S.addRoute(CA.sn[a], 'scale_changed', CA.sn[b], 'set_scale'));
+  await frames(2);
+  CA.rec = [];
+  for (const [i, v] of inj) CA.sn[i].scale = V3(v, v, v);
+  await frames(5);
+  const ev = CA.rec; CA.rec = null;
+  const val = {}; ev.forEach(([n, v]) => (val[n] = v));
+  return { ev, fired: null, val, over: false };
+}
+function caCheck(T, R, inj, impl) {
+  const del = T.ev.length - inj.length, name = impl === 'xite' ? 'X_ITE' : impl === 'lean' ? 'The model' : 'This mutant';
+  const Rs = reach(R, inj), got = new Set(T.ev.map(e => e[0]));
+  const cnt = n => T.ev.filter(e => e[0] === n).length, cap = n => inj.filter(e => e[0] === n).length + R.filter(([a, b]) => b === n && Rs.has(a)).length;
+  const over2 = [0, 1, 2, 3, 4, 5].filter(n => cnt(n) > cap(n));
+  if (T.over) mark('c-le', 'bad', `Stopped after ${del} deliveries for ${R.length} ROUTEs and still going: without the one-event-per-field rule a loop never ends.`);
+  else if (over2.length) mark('c-le', 'bad', over2.map(n => `node ${n} got ${cnt(n)} events but has only ${cap(n) - inj.filter(e => e[0] === n).length} incoming ROUTE${cap(n) === 1 ? '' : 's'} with a live source (${R.filter(([a, b]) => b === n && Rs.has(a)).map(([a, b]) => `${a}→${b}`).join(', ')})`).join('; ') + '. So the source sent two events from one field in one timestamp. 4.4.8.3: nodes "shall produce at most one event per field per timestamp".');
+  else mark('c-le', del <= R.length ? 'ok' : 'bad', `${del} deliveries for ${R.length} ROUTEs, none twice.`);
+  const miss = [...Rs].filter(x => !got.has(x)), extra = [...got].filter(x => !Rs.has(x));
+  const fmtS = s => '{' + [...s].sort((a, b) => a - b).join(', ') + '}';
+  mark('c-reach', miss.length || extra.length ? 'bad' : 'ok', miss.length || extra.length ? `Reach is ${fmtS(Rs)} but events reached ${fmtS(got)}. Missing: ${miss.join(', ') || 'none'}.` : `Events reached ${fmtS(got)}, exactly the reachable set.`);
+  const routeState = R.map(([a]) => (Rs.has(a) ? 'fired' : 'idle'));
+  if (T.over) { mark('c-fired', 'bad', 'The cascade never reached a terminal state.'); }
+  else {
+    const bad = [];
+    for (let n = 0; n < 6; n++) {
+      const exp = inj.filter(e => e[0] === n).length + R.filter(([a, b]) => b === n && Rs.has(a)).length;
+      const g = T.ev.filter(e => e[0] === n).length;
+      if (exp !== g) bad.push([n, g, exp]);
+    }
+    if (T.fired) { R.forEach((r, i) => (routeState[i] = T.fired.includes(i) ? 'fired' : Rs.has(r[0]) ? 'miss' : 'idle')); }
+    else { over2.forEach(n => R.forEach(([a, b], i) => { if (b === n && Rs.has(a)) routeState[i] = 'miss'; })); bad.forEach(([n, g, exp]) => R.forEach(([a, b], i) => { if (b === n && Rs.has(a) && g < exp) routeState[i] = 'miss'; })); }
+    const short = bad.filter(([, g, e]) => g < e);
+    if (!short.length) mark('c-fired', 'ok', bad.length ? 'Every enabled ROUTE fired at least once (the extra events are counted above).' : 'Every enabled ROUTE fired once; event counts per node match.');
+    else if (bad.length !== short.length && impl === 'xite') {
+      const into = short.map(([n]) => R.filter(([a, b]) => b === n && Rs.has(a)).map(([a, b]) => `${a}→${b}`).join(', ')).join('; ');
+      mark('c-fired', 'gap', `${short.map(([n, g, e]) => `node ${n}: ${g} event${g === 1 ? '' : 's'}, the rule gives ${e}`).join('; ')}. X_ITE doesn't fire ${into}: it won't send an event back into a field the cascade already passed through. The spec's rule, one event per field per timestamp, stops the loop one step later, at that node's output.`);
+    }
+    else {
+      const txt = bad.map(([n, g, e]) => `node ${n}: ${g} event${g === 1 ? '' : 's'}, the rule gives ${e}`).join('; ');
+      const into = bad.map(([n]) => R.filter(([a, b]) => b === n && Rs.has(a)).map(([a, b]) => `${a}→${b}`).join(', ')).join('; ');
+      if (impl === 'xite' && bad.every(([, g, e]) => g < e) && !miss.length) mark('c-fired', 'gap', `${txt}. X_ITE doesn't fire ${into}: it won't send an event back into a field the cascade already passed through. The spec's rule, one event per field per timestamp, stops the loop one step later, at that node's output.`);
+      else mark('c-fired', 'bad', `${txt}. ROUTEs that should have fired: ${into}.`);
+    }
+  }
+  if (T.over) mark('c-fan', 'na', 'No final values: the cascade did not end.');
+  else {
+    const { out, done } = allFinals(R, inj), dep = Object.keys(out).filter(n => out[n].size > 1);
+    if (!done) mark('c-fan', 'na', 'Too many schedules to enumerate here.');
+    else if (!dep.length) mark('c-fan', 'ok', 'Every schedule gives the same final values here. Try the Fan-in preset.');
+    else {
+      const off = dep.filter(n => !out[n].has(T.val[n]));
+      const txt = dep.map(n => `node ${n} can end at ${[...out[n]].join(' or ')}`).join('; ');
+      mark('c-fan', off.length ? (impl === 'xite' ? 'gap' : 'bad') : 'ok', `${txt}. ${name} gave ${dep.map(n => `${T.val[n]} at node ${n}`).join(', ')}${off.length ? ', which no once-per-ROUTE schedule gives' : ''}.`);
+    }
+  }
+  return routeState;
+}
+async function caRun() {
+  if (CA.busy) return; CA.busy = true;
+  const impl = radio('ca-impl'), R = CA.routes.map(r => r.slice()), inj = CA.inj.map((n, i) => [n, VALS[i]]);
+  if (!inj.length) { log('pick at least one node to inject at', 'bad'); CA.busy = false; return; }
+  let T;
+  if (impl === 'xite') {
+    if (!xok) { log('X_ITE is not available here; pick the Lean model', 'bad'); CA.busy = false; return; }
+    T = await caXite(R, inj);
+  } else {
+    for (const h of CA.h) try { S && S.deleteRoute(h); } catch (e) { }
+    CA.h = [];
+    T = caModel(R, inj, impl, radio('ca-s'));
+  }
+  const rs = caCheck(T, R, inj, impl);
+  log(`${impl}: ${T.ev.slice(0, 16).map(([n, v]) => `${n}=${v}`).join(' ')}${T.ev.length > 16 ? ' …' : ''}`, VER.some(t => t.st === 'bad') ? 'bad' : VER.some(t => t.st === 'gap') ? 'gap' : 'ok');
+  $('#ca-heal').hidden = !(impl === 'noloop' || impl === 'fanout');
+  if (xok && worldLab === 'cascade') {
+    if (impl !== 'xite') CA.sn.forEach(s => (s.scale = V3(1, 1, 1)));
+    caDraw(R.map(() => 'idle'));
+    const step = reduced ? 0 : 260;
+    for (let k = 0; k < T.ev.length; k++) {
+      const [n, v] = T.ev[k];
+      CA.glow[n] = 1;
+      if (impl !== 'xite') CA.sn[n].scale = V3(v, v, v);
+      if (T.fired && k >= inj.length) caDraw(R.map((_, i) => (T.fired.slice(0, k - inj.length + 1).includes(i) ? 'fired' : 'idle')));
+      if (step) await wait(step);
+    }
+    caDraw(rs);
+  }
+  CA.busy = false;
+}
+$('#ca-run').addEventListener('click', caRun);
+$('#ca-heal').addEventListener('click', () => { $('#ca-i-lean').checked = true; log('healed: one event per field per timestamp', 'ok'); caRun(); });
+$('#ca-many').addEventListener('click', () => {
+  const R = CA.routes, inj = CA.inj.map((n, i) => [n, VALS[i]]); if (!inj.length) return;
+  const Rs = reach(R, inj); let okReach = 0, okLe = 0; const finals = {};
+  for (let t = 0; t < 300; t++) {
+    const T = caModel(R, inj, 'lean', 'random');
+    const got = new Set(T.ev.map(e => e[0]));
+    if (got.size === Rs.size && [...got].every(x => Rs.has(x))) okReach++;
+    if (T.fired.length <= R.length) okLe++;
+    for (const n in T.val) { finals[n] = finals[n] || {}; finals[n][T.val[n]] = (finals[n][T.val[n]] || 0) + 1; }
+  }
+  const dep = Object.keys(finals).filter(n => Object.keys(finals[n]).length > 1);
+  mark('c-reach', okReach === 300 ? 'ok' : 'bad', `300 random schedules: reached set equals Reach in ${okReach} of 300.`);
+  mark('c-le', okLe === 300 ? 'ok' : 'bad', `300 random schedules: at most one firing per ROUTE in ${okLe} of 300.`);
+  log(`300 random schedules: Reach ${okReach}/300` + (dep.length ? '; ' + dep.map(n => `node ${n} ended ` + Object.entries(finals[n]).map(([v, c]) => `${v} (${c}×)`).join(', ')).join('; ') : '; same final values every time'), 'ok');
+});
+function caGlowLoop() {
+  if (worldLab === 'cascade' && xok) {
+    for (let n = 0; n < 6; n++) {
+      const g = CA.glow[n], sel = CA.sel === n ? 0.35 : 0;
+      if (g > 0.01 || CA.mats[n]._g !== g + sel) { CA.mats[n].emissiveColor = COL(Math.max(g, sel), Math.max(g * 0.9, sel), sel); CA.mats[n]._g = g + sel; }
+      CA.glow[n] = g > 0.01 ? g * 0.93 : 0;
+    }
+  }
+  requestAnimationFrame(caGlowLoop);
+}
+async function caInit() {
+  if (!CA.routes.length && !CA._init) { CA.routes = PRE.loop.r.map(r => r.slice()); CA.inj = [0]; CA._init = 1; }
+  setTheorems(CA_TH);
+  if (xok) {
+    await loadWorld(caXML()); worldLab = 'cascade'; CA.h = [];
+    CA.sn = [0, 1, 2, 3, 4, 5].map(i => nn('S' + i)); CA.mats = [0, 1, 2, 3, 4, 5].map(i => nn('M' + i));
+    CA.sn.forEach((s, i) => s.addFieldCallback('lab', 'scale', v => { if (CA.rec) CA.rec.push([i, +v.x.toFixed(4)]); }));
+    [0, 1, 2, 3, 4, 5].forEach(i => nn('K' + i).addFieldCallback('lab', 'touchTime', () => caPick(i)));
+  }
+  cap('<span>Spheres are Transforms; arrows are ROUTEs. <b>Yellow</b>: an event arrives. <b>Red</b>: a ROUTE that broke the once-per-timestamp rule.</span>');
+  caUI();
+}
+
+/* =====================================================================
+   2. Binding stack  (Events/Bindable.lean)
+   ===================================================================== */
+const BI = { lean: [0], st: [0], xs: ['D', 0], bound: [true, false, false, false], cap: null, ce: null, busy: false };
+const VP = [['0 1.4 8', '1 0 0 -0.12', 'front'], ['-8 1.6 0.5', '0 1 0 -1.5', 'left'], ['0 10 0.01', '1 0 0 -1.5708', 'top'], ['2.6 0.9 3', '0 1 0 0.65', 'close']];
+const biXML = () => head + BG + "<DirectionalLight direction='-0.35 -1 -0.45' intensity='0.85'/><NavigationInfo type='\"EXAMINE\" \"ANY\"' transitionType='\"LINEAR\"' transitionTime='0.7'/>" +
+  VP.map(([p, o, d], i) => `<Viewpoint DEF='V${i}' position='${p}' orientation='${o}' description='V${i} ${d}'/>`).join('') +
+  "<Transform translation='0 -0.55 0'><Shape><Appearance><Material diffuseColor='0.72 0.72 0.7'/></Appearance><Box size='9 0.1 9'/></Shape></Transform>" +
+  "<Transform translation='-1.6 0.5 0'><Shape><Appearance><Material diffuseColor='0.12 0.12 0.12'/></Appearance><Box size='1.2 2 1.2'/></Shape></Transform>" +
+  "<Transform translation='0.4 0.2 -0.8'><Shape><Appearance><Material diffuseColor='1 0.9 0'/></Appearance><Sphere radius='0.75'/></Shape></Transform>" +
+  "<Transform translation='1.9 0.4 0.6'><Shape><Appearance><Material diffuseColor='0.35 0.35 0.33'/></Appearance><Cone bottomRadius='0.6' height='1.9'/></Shape></Transform>" +
+  "<Transform translation='0.3 -0.1 1.6'><Shape><Appearance><Material diffuseColor='0.2 0.2 0.2'/></Appearance><Cylinder radius='0.35' height='0.8'/></Shape></Transform>" +
+  '</Scene></X3D>';
+const BI_TH = [
+  { id: 'b-replay', says: 'Each set_bind sends exactly the isBound events the proved stack model sends.', lean: 'setBind_events · replay', clause: '7.2.2', stmt: 'let r := setBind s n b\n(r.2 = [] ↔ s.head? = r.1.head?) ∧ r.2.length ≤ 2 ∧\n(∀ m, (m,true) ∈ r.2 → r.1.head? = some m) ∧\n(∀ m, (m,false) ∈ r.2 → s.head? = some m)' },
+  { id: 'b-ev', says: 'A set_bind sends at most two isBound events: one FALSE, one TRUE.', lean: 'boundEvents_spec', clause: '7.2.2', stmt: '(boundEvents old new).length ≤ 2 ∧\n(∀ m, (m,true) ∈ … → new = some m) ∧\n(∀ m, (m,false) ∈ … → old = some m)' },
+  { id: 'b-alt', says: 'No node gets isBound FALSE unless it was bound.', lean: 'boundEvents_spec + replay', clause: '7.2.2', kind: 'follows from the theorems', stmt: 'FALSE only goes to the old top, and the old top\nreceived TRUE when it became top (boundEvents_spec).' },
+  { id: 'b-below', says: 'Unbinding a node below the top sends nothing and leaves the top bound.', lean: 'setBind_false_below', clause: '7.2.2', stmt: 's.head? = some m → n ≠ m →\n(setBind s n false).1.head? = some m ∧\n(setBind s n false).2 = []' },
+  { id: 'b-nodup', says: 'The stack never holds a node twice.', lean: 'setBind_nodup · replay_nodup', clause: '7.2.2', stmt: 's.Nodup → (setBind s n b).1.Nodup' }
+];
+const bev = (o, n) => (o === n ? [] : [...(o !== undefined ? [[o, false]] : []), ...(n !== undefined ? [[n, true]] : [])]);
+function leanBind(s, n, b) { const s2 = b ? [n, ...s.filter(x => x !== n)] : s.filter(x => x !== n); return [s2, bev(s[0], s2[0])]; } // head = top
+function rustBind(st, n, b, mode) { // stack bottom → top, as runtime.rs
+  st = st.slice(); const ev = [];
+  if (mode === 'wgpu' && !st.length) st.push(0); // the bug: silent push
+  const top = st.length ? st[st.length - 1] : undefined;
+  if (b) {
+    if (top === n) return [st, ev];
+    if (mode !== 'dup') st = st.filter(x => x !== n);
+    st.push(n);
+    if (top !== undefined) ev.push([top, false]);
+    ev.push([n, true]);
+  } else if (top === n) {
+    st.pop(); ev.push([n, false]);
+    if (st.length) ev.push([st[st.length - 1], true]);
+  } else st = st.filter(x => x !== n);
+  return [st, ev];
+}
+function xiteBind(st, n, b) { // X_ITE 16.9.1 BindableStack.update, transcribed; st[0] is X_ITE's default node
+  st = st.slice(); const bound = st[st.length - 1];
+  if (bound !== st[0] && !b && n === bound) st.pop();
+  if (b) { const i = st.indexOf(n); if (i > -1) st.splice(i, 1); st.push(n); }
+  const top = st[st.length - 1], ev = [];
+  if (top !== bound) { if (bound !== 'D') ev.push([bound, false]); if (top !== 'D') ev.push([top, true]); }
+  return [st, ev];
+}
+const evs = e => (e.length ? e.map(([m, x]) => `V${m} ${x ? 'TRUE' : 'FALSE'}`).join(', ') : 'nothing');
+const opS = ([n, b]) => `${b ? 'bind' : 'unbind'} V${n}`;
+const sameEv = (a, b) => JSON.stringify(a.map(String).sort()) === JSON.stringify(b.map(String).sort());
+function biUI() {
+  $('#bi-ops').innerHTML = [0, 1, 2, 3].map(i => `<span class="row" style="gap:4px"><button class="b" data-n="${i}" data-b="1">bind V${i}</button><button class="b" data-n="${i}" data-b="0">unbind V${i}</button></span>`).join('');
+  biStack();
+}
+function biStack() {
+  const impl = radio('bi-impl');
+  const col = (title, arr, note) => `<div><h4>${title}</h4>${arr.length ? arr.map((x, i) => `<span class="${i === 0 ? 'top' : ''} ${x === 'D' ? 'd' : ''}">${x === 'D' ? 'X_ITE default' : 'V' + x}</span>`).join('') : '<span class="d">empty</span>'}${note ? `<p class="note">${note}</p>` : ''}</div>`;
+  const implArr = impl === 'xite' ? BI.xs.slice().reverse() : BI.st.slice().reverse();
+  $('#bi-stack').innerHTML = col('Lean model, top first', BI.lean) + col(impl === 'xite' ? 'X_ITE, top first' : 'Implementation, top first', implArr, impl === 'xite' ? 'From X_ITE\'s stack code; events below are live.' : '');
+}
+async function biReset() {
+  BI.lean = [0]; BI.st = [0]; BI.xs = ['D', 0]; BI.bound = [true, false, false, false];
+  if (xok && radio('bi-impl') === 'xite') await biWorld(); else if (xok && worldLab === 'binding') { nn('V0').set_bind = true; await frames(4); }
+  biStack();
+}
+async function biWorld() {
+  await loadWorld(biXML()); worldLab = 'binding';
+  [0, 1, 2, 3].forEach(i => nn('V' + i).addFieldCallback('lab', 'isBound', x => { if (BI.cap) BI.cap.push([i, !!x]); }));
+}
+async function biOp(n, b, quiet) {
+  const impl = radio('bi-impl');
+  const leanTop = BI.lean[0];
+  const [ls, lev] = leanBind(BI.lean, n, b);
+  let iev, ist = null;
+  if (impl === 'xite') {
+    if (!xok) { log('X_ITE is not available here', 'bad'); return true; }
+    BI.cap = []; nn('V' + n).set_bind = b; await frames(4); await wait(40); iev = BI.cap; BI.cap = null;
+    [BI.xs] = xiteBind(BI.xs, n, b);
+  } else {
+    [BI.st, iev] = rustBind(BI.st, n, b, impl); ist = BI.st;
+    if (xok && worldLab === 'binding' && BI.st.length) { nn('V' + BI.st[BI.st.length - 1]).set_bind = true; }
+  }
+  BI.lean = ls;
+  const ok = sameEv(iev, lev);
+  // monitors
+  const nT = iev.filter(e => e[1]).length, nF = iev.filter(e => !e[1]).length;
+  if (iev.length > 2 || nT > 1 || nF > 1) mark('b-ev', 'bad', `${opS([n, b])} sent ${evs(iev)}.`); else if (VER.find(t => t.id === 'b-ev').st !== 'bad') mark('b-ev', 'ok', `${opS([n, b])}: ${evs(iev)}.`);
+  const altBad = iev.filter(([m, x]) => !x && !BI.bound[m]);
+  iev.forEach(([m, x]) => (BI.bound[m] = x));
+  if (altBad.length) mark('b-alt', 'bad', `V${altBad[0][0]} got isBound FALSE but was never bound.`); else if (VER.find(t => t.id === 'b-alt').st !== 'bad') mark('b-alt', 'ok', 'Every FALSE went to a bound node.');
+  if (!b && leanTop !== undefined && n !== leanTop && BI.lean.length >= 0) { if (iev.length) mark('b-below', 'bad', `${opS([n, b])} (below the top) sent ${evs(iev)}.`); else if (VER.find(t => t.id === 'b-below').st !== 'bad') mark('b-below', 'ok', `${opS([n, b])} below the top sent nothing.`); }
+  if (ist) { const dup = ist.length !== new Set(ist).size; if (dup) mark('b-nodup', 'bad', `Stack holds a node twice: ${ist.map(x => 'V' + x).join(', ')}.`); else if (VER.find(t => t.id === 'b-nodup').st !== 'bad') mark('b-nodup', 'ok', 'No duplicates so far.'); }
+  else mark('b-nodup', 'na', 'X_ITE\'s stack isn\'t visible through its scripting interface; the replay check covers it.');
+  if (!ok) mark('b-replay', 'bad', `${opS([n, b])}: implementation sent ${evs(iev)}, the model sends ${evs(lev)}.`); else if (VER.find(t => t.id === 'b-replay').st !== 'bad') mark('b-replay', 'ok', `${opS([n, b])}: both send ${evs(lev)}.`);
+  if (!quiet || !ok) log(`${opS([n, b])} → ${evs(iev)}${ok ? '' : `   model: ${evs(lev)}`}`, ok ? 'ok' : 'bad');
+  $('#bi-heal').hidden = !(impl === 'wgpu' || impl === 'dup') || ok && !VER.some(t => t.st === 'bad');
+  biStack();
+  return ok;
+}
+async function biScript(ops) {
+  if (BI.busy) return; BI.busy = true;
+  setTheorems(BI_TH); await biReset();
+  log('— ' + ops.map(opS).join(', '));
+  for (const o of ops) { await biOp(o[0], o[1]); if (!reduced) await wait(radio('bi-impl') === 'xite' ? 500 : 250); }
+  BI.busy = false;
+}
+$('#bi-ops').addEventListener('click', async e => { const t = e.target.closest('button'); if (!t || BI.busy) return; BI.busy = true; await biOp(+t.dataset.n, t.dataset.b === '1'); BI.busy = false; });
+$('#bi-p1').addEventListener('click', () => { $('#bi-i-wgpu').checked = true; biScript([[0, false], [1, true]]); });
+$('#bi-p2').addEventListener('click', () => { $('#bi-i-xite').checked = true; biScript([[1, true], [2, true], [1, false], [2, false]]); });
+$('#bi-reset').addEventListener('click', async () => { if (BI.busy) return; setTheorems(BI_TH); await biReset(); log('reset: V0 bound'); });
+$('#bi-replay').addEventListener('click', () => BI.ce && biScript(BI.ce));
+$('#bi-heal').addEventListener('click', async () => { $('#bi-i-fix').checked = true; $('#bi-heal').hidden = true; log('healed: the empty stack stays empty (the x3d.wgpu patch)', 'ok'); if (BI.ce) biScript(BI.ce); });
+$$('input[name="bi-impl"]').forEach(r => r.addEventListener('change', async () => { BI.ce = null; $('#bi-replay').disabled = true; setTheorems(BI_TH); await biReset(); }));
+$('#bi-search').addEventListener('click', () => {
+  const impl = radio('bi-impl'), OPS = [];
+  for (let n = 0; n < 4; n++) for (const b of [false, true]) OPS.push([n, b]);
+  const runImpl = seq => {
+    let L = [0], st = impl === 'xite' ? ['D', 0] : [0];
+    for (let k = 0; k < seq.length; k++) {
+      const [n, b] = seq[k], [l2, le] = leanBind(L, n, b), [s2, ie] = impl === 'xite' ? xiteBind(st, n, b) : rustBind(st, n, b, impl);
+      L = l2; st = s2; if (!sameEv(ie, le)) return k + 1;
+    }
+    return 0;
+  };
+  let checked = 0, first = null, bad = 0, firstLen = 0;
+  const rec = (seq, d) => { if (seq.length) { checked++; const r = runImpl(seq); if (r === seq.length) { bad++; if (!first) { first = seq.slice(); firstLen = seq.length; } } if (r) return; } if (d === 0) return; for (const o of OPS) rec([...seq, o], d - 1); };
+  for (let len = 1; len <= 5; len++) { const before = checked; const go = (seq) => { if (seq.length === len) { checked++; const r = runImpl(seq); if (r === len) { bad++; if (!first) first = seq.slice(); } return; } for (const o of OPS) go([...seq, o]); }; go([]); if (first && !firstLen) firstLen = len; }
+  const total = checked;
+  BI.ce = first; $('#bi-replay').disabled = !first;
+  const who = impl === 'xite' ? 'X_ITE\'s stack code (transcribed from its source)' : 'this implementation';
+  if (first) { mark('b-replay', 'bad', `Searched ${total.toLocaleString()} sequences of up to 5 set_binds against ${who}. ${bad.toLocaleString()} first disagree at their last step. Shortest: ${first.map(opS).join(', ')}.`); log(`search: shortest counterexample (${first.length} steps): ${first.map(opS).join(', ')}`, 'bad'); }
+  else { mark('b-replay', 'ok', `Searched ${total.toLocaleString()} sequences of up to 5 set_binds: ${who} agrees with the model on every one.`); log(`search: ${total.toLocaleString()} sequences, no disagreement`, 'ok'); }
+  $('#bi-heal').hidden = !(first && (impl === 'wgpu' || impl === 'dup'));
+});
+async function biInit() {
+  setTheorems(BI_TH);
+  if (xok) await biWorld();
+  BI.lean = [0]; BI.st = [0]; BI.xs = ['D', 0]; BI.bound = [true, false, false, false];
+  cap('<span>Four Viewpoints around one set. The camera shows whichever the implementation has bound.</span>');
+  ov(''); biUI();
+}
+
+/* =====================================================================
+   3. TimeSensor  (Events/Time.lean)
+   ===================================================================== */
+const TM = { samples: [], pauses: [], run: null, raf: 0 };
+const fracRef = (e, c) => { if (e <= 0) return 0; const r = e % c; return r < 1e-9 || c - r < 1e-9 ? 1 : r / c; };
+const tmXML = () => head + BG + "<DirectionalLight direction='-0.3 -0.6 -1' intensity='0.6'/><NavigationInfo type='\"NONE\"'/><Viewpoint position='0 0 8'/>" +
+  [0.9, -0.9].map(y => `<Transform translation='0 ${y} 0'><Shape><Appearance><Material diffuseColor='0.25 0.25 0.24'/></Appearance><Box size='6.4 0.05 0.05'/></Shape></Transform>` + [0, 0.25, 0.5, 0.75, 1].map(f => `<Transform translation='${-3 + 6 * f} ${y} 0'><Shape><Appearance><Material diffuseColor='0.25 0.25 0.24'/></Appearance><Box size='0.04 0.3 0.04'/></Shape></Transform>`).join('')).join('') +
+  "<Transform DEF='BI' translation='-3 0.9 0'><Shape><Appearance><Material diffuseColor='0.12 0.12 0.12' specularColor='0.4 0.4 0.4'/></Appearance><Sphere radius='0.3'/></Shape></Transform>" +
+  "<Transform DEF='BR' translation='-3 -0.9 0'><Shape><Appearance><Material diffuseColor='1 0.9 0'/></Appearance><Sphere radius='0.3'/></Shape></Transform>" +
+  "<TimeSensor DEF='TS' cycleInterval='2'/><PositionInterpolator DEF='PI' key='0 1' keyValue='-3 0.9 0 3 0.9 0'/><PositionInterpolator DEF='PR' key='0 1' keyValue='-3 -0.9 0 3 -0.9 0'/>" +
+  "<ROUTE fromNode='PI' fromField='value_changed' toNode='BI' toField='set_translation'/><ROUTE fromNode='PR' fromField='value_changed' toNode='BR' toField='set_translation'/>" +
+  '</Scene></X3D>';
+const TM_TH = [
+  { id: 't-range', says: 'Once time has passed, fraction_changed is in (0, 1].', lean: 'frac_le_one · frac_pos', clause: '8.4.1', stmt: '0 < cycle → fracNum cycle e ≤ cycle\n0 < e → 0 < fracNum cycle e' },
+  { id: 't-one', says: 'fraction_changed is 1 exactly at whole cycles, so a finished run ends at 1.', lean: 'frac_eq_one_iff', clause: '8.4.1', stmt: '0 < cycle → 0 < e →\n(fracNum cycle e = cycle ↔ e % cycle = 0)', hint: 'Run a cycle with loop off to the end.' },
+  { id: 't-per', says: 'The fraction is a function of elapsed time alone, repeating every cycle.', lean: 'frac_periodic', clause: '8.4.1', stmt: '0 < cycle → 0 < e →\nfracNum cycle (e + cycle) = fracNum cycle e' },
+  { id: 't-mono', says: 'Elapsed time never goes backwards.', lean: 'elapsed_mono', clause: '8.4.1', stmt: 'p ≤ r → start ≤ p → a ≤ b →\nelapsed start p r a ≤ elapsed start p r b' },
+  { id: 't-frozen', says: 'While paused, elapsed time stands still.', lean: 'elapsed_frozen', clause: '8.4.1', stmt: 'start ≤ p → p ≤ a → a ≤ b → b ≤ r →\nelapsed start p r a = elapsed start p r b', hint: 'Pause a running sensor.' },
+  { id: 't-after', says: 'After resuming, elapsed time leaves out the pause.', lean: 'elapsed_after', clause: '8.4.1', stmt: 'start ≤ p → p ≤ r → r ≤ now →\nelapsed start p r now = now - start - (r - p)', hint: 'Pause, then resume.' }
+];
+function tmSample(f, e, t) {
+  const R = TM.run; if (!R) return;
+  const c = R.c;
+  if (f === 0 && e < 0.02) e = 0; // the activation event, at startTime: fracNum c 0 = 0
+  TM.samples.push({ t, f, e, ref: fracRef(e, c) });
+  if (TM.samples.length > 2000) TM.samples.shift();
+  if (xok && worldLab === 'time') nn('PR').set_fraction = fracRef(e, c);
+  if (e > 1e-6 && !(f > 0 && f <= 1 + 1e-9)) { if (!R.badRange) { R.badRange = 1; mark('t-range', 'bad', `fraction ${sci(f)} at elapsed ${e.toFixed(3)} s.${f === 0 && Math.min(e % c, c - (e % c)) < 0.005 ? ' That is a whole cycle, where the definition gives 1.' : ''}`); } }
+  else if (!R.badRange && e > 0) mark('t-range', 'ok', `All ${TM.samples.length} samples in (0, 1].`);
+  let d = Math.abs(f - fracRef(e, c)); if (R.impl === 'xite') d = Math.min(d, Math.abs(d - 1)); // a cycle end read one frame apart
+  const tol = R.impl === 'xite' ? 0.035 / c : 1e-6; // X_ITE: fraction and elapsedTime can be read one frame apart
+  if (e > 1e-6 && d > tol && !(Math.abs(d - 1) < 1e-6 && Math.abs(e % c) < 0.02)) { if (!R.badPer) { R.badPer = 1; mark('t-per', 'bad', `At elapsed ${e.toFixed(3)} s the definition gives ${fracRef(e, c).toFixed(4)}; the implementation sent ${f.toFixed(4)}.`); } }
+  else if (!R.badPer && e > 0) mark('t-per', 'ok', `Largest gap from the definition so far: ${sci(R.maxd = Math.max(R.maxd || 0, d))}${R.impl === 'xite' ? ', within one frame' : ''}.`);
+  if (R.lastE !== undefined && e < R.lastE - 1e-9) { R.badMono = 1; mark('t-mono', 'bad', `Elapsed went from ${R.lastE.toFixed(3)} to ${e.toFixed(3)} s.`); }
+  else if (!R.badMono) mark('t-mono', 'ok', `Elapsed rose to ${e.toFixed(3)} s without a step back.`);
+  if (R.paused) { if (Math.abs(e - R.pauseE) > 1e-6 && !R.badFrozen) { R.badFrozen = 1; mark('t-frozen', 'bad', `Paused at ${R.pauseE.toFixed(3)} s but elapsed reached ${e.toFixed(3)} s.`); } }
+  if (R.justResumed) { R.justResumed = 0; const jump = e - R.pauseE; mark('t-after', jump < 0.15 ? 'ok' : 'bad', jump < 0.15 ? `Resumed at ${e.toFixed(3)} s, ${sci(jump)} s after the paused value.` : `Elapsed jumped ${jump.toFixed(2)} s on resume: the pause was counted.`); }
+  R.lastE = e; R.lastF = f;
+}
+function tmEnd(natural) {
+  const R = TM.run; if (!R) return;
+  if (natural && !R.loop) mark('t-one', Math.abs(R.lastF - 1) < 1e-9 ? 'ok' : 'bad', Math.abs(R.lastF - 1) < 1e-9 ? 'The run ended with fraction_changed = 1.' : `The run ended with fraction_changed = ${sci(R.lastF)}, so the ball jumped back to the start.`);
+  R.ended = 1;
+  $('#tm-heal').hidden = radio('tm-impl') === 'xite' || !VER.some(t => t.st === 'bad');
+}
+function tmClock() { return performance.now() / 1000; }
+function tmTick() {
+  const R = TM.run;
+  if (R && !R.ended && R.impl !== 'xite') {
+    const now = tmClock(); let eTrue = now - R.start - R.pausedTotal - (R.paused ? now - R.pausedAt : 0);
+    let e = R.impl === 'drift' ? now - R.start : eTrue, f;
+    if (R.impl === 'fmod') f = (e % R.c) / R.c;
+    else if (R.impl === 'wrap') f = e / R.c;
+    else f = fracRef(e, R.c);
+    const end = !R.loop && e >= R.c;
+    if (end) { e = R.impl === 'drift' ? e : R.c; f = R.impl === 'fmod' ? 0 : R.impl === 'wrap' ? 1 : 1; }
+    if (!R.paused || R.impl === 'drift') { if (xok && worldLab === 'time') nn('PI').set_fraction = f; tmSample(f, e, now); }
+    if (end) tmEnd(true);
+  }
+  tmDraw();
+  TM.raf = requestAnimationFrame(tmTick);
+}
+function tmDraw() {
+  const cv = $('#tm-chart'); if (!cv.offsetParent) return;
+  const w = cv.clientWidth, h = cv.clientHeight, dpr = devicePixelRatio || 1;
+  if (cv.width !== w * dpr) { cv.width = w * dpr; cv.height = h * dpr; }
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  const ink = getComputedStyle(document.body).color, sm = TM.samples; if (!sm.length) return;
+  const t1 = sm[sm.length - 1].t, t0 = t1 - 10, X = t => ((t - t0) / 10) * (w - 10) + 5, Y = f => h - 8 - Math.min(Math.max(f, -0.1), 1.25) * (h - 26);
+  g.fillStyle = 'rgba(128,128,120,.25)'; TM.pauses.forEach(([a, b]) => { const x0 = X(Math.max(a, t0)), x1 = X(b ?? t1); if (x1 > 0) g.fillRect(x0, 0, x1 - x0, h); });
+  g.strokeStyle = 'rgba(128,128,120,.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, Y(1)); g.lineTo(w, Y(1)); g.moveTo(0, Y(0)); g.lineTo(w, Y(0)); g.stroke();
+  const line = (key, col, wd) => { g.strokeStyle = col; g.lineWidth = wd; g.beginPath(); let st = 0; for (const s of sm) { if (s.t < t0) continue; const x = X(s.t), y = Y(s[key]); st++ === 0 ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke(); };
+  line('ref', '#e6cf00', 4); line('f', ink, 1.6);
+  g.fillStyle = ink; g.font = '12px Hanken Grotesk, sans-serif'; g.fillText('1', 2, Y(1) - 3); g.fillText('0', 2, Y(0) - 3);
+}
+async function tmStart() {
+  const impl = radio('tm-impl'), c = +$('#tm-c').value, loop = $('#tm-loop').checked;
+  setTheorems(TM_TH); TM.samples = []; TM.pauses = [];
+  TM.run = { impl, c, loop, start: tmClock(), pausedTotal: 0, paused: false };
+  $('#tm-heal').hidden = true;
+  if (xok && worldLab === 'time') {
+    if (TM.route) { try { S.deleteRoute(TM.route); } catch (e) { } TM.route = null; }
+    const ts = nn('TS'); ts.stopTime = xnow(); await frames(2);
+    if (impl === 'xite') {
+      TM.route = S.addRoute(ts, 'fraction_changed', nn('PI'), 'set_fraction');
+      ts.cycleInterval = c; ts.loop = loop; ts.startTime = xnow() + 0.05;
+    }
+  } else if (impl === 'xite') { log('X_ITE is not available here; pick a mutant', 'bad'); TM.run = null; return; }
+  log(`start: ${impl}, cycleInterval ${c} s, loop ${loop}`);
+}
+async function tmInit() {
+  setTheorems(TM_TH); TM.samples = []; TM.run = null;
+  if (xok) {
+    await loadWorld(tmXML()); worldLab = 'time'; TM.route = null;
+    const ts = nn('TS');
+    ts.addFieldCallback('lab', 'fraction_changed', f => { if (TM.run && TM.run.impl === 'xite' && !TM.run.ended) tmSample(+f, +ts.elapsedTime, xnow()); });
+    ts.addFieldCallback('lab', 'isActive', a => { if (!a && TM.run && TM.run.impl === 'xite' && !TM.run.ended) tmEnd(!TM.run.stopped); });
+    ts.addFieldCallback('lab', 'elapsedTime', e => { if (TM.run && TM.run.impl === 'xite' && TM.run.paused) { const R = TM.run; if (Math.abs(e - R.pauseE) > 1e-6 && !R.badFrozen) { R.badFrozen = 1; mark('t-frozen', 'bad', `Paused but elapsed changed to ${(+e).toFixed(3)} s.`); } } });
+  }
+  cap('<span><b>Top</b>: the implementation drives the ball. <b>Bottom, yellow</b>: the Lean definition, from the same elapsed time.</span>');
+  ov(''); if (!TM.raf) TM.raf = requestAnimationFrame(tmTick);
+}
+$('#tm-c').addEventListener('input', e => ($('#tm-cv').textContent = (+e.target.value).toFixed(1) + ' s'));
+$('#tm-start').addEventListener('click', tmStart);
+$('#tm-pause').addEventListener('click', () => {
+  const R = TM.run; if (!R || R.paused || R.ended) return;
+  R.paused = true; R.pausedAt = tmClock(); R.pauseE = R.lastE ?? 0; TM.pauses.push([R.impl === 'xite' ? xnow() : R.pausedAt, null]);
+  if (R.impl === 'xite') nn('TS').pauseTime = xnow();
+  setTimeout(() => { if (TM.run === R && R.paused && !R.badFrozen) mark('t-frozen', 'ok', `Paused at ${R.pauseE.toFixed(3)} s and still there.`); }, 600);
+  log('pause');
+});
+$('#tm-resume').addEventListener('click', () => {
+  const R = TM.run; if (!R || !R.paused) return;
+  R.paused = false; R.justResumed = 1; R.pausedTotal += tmClock() - R.pausedAt; const p = TM.pauses[TM.pauses.length - 1]; if (p) p[1] = R.impl === 'xite' ? xnow() : tmClock();
+  if (R.impl === 'xite') nn('TS').resumeTime = xnow();
+  log('resume');
+});
+$('#tm-stop').addEventListener('click', () => { const R = TM.run; if (!R) return; R.stopped = 1; if (R.impl === 'xite' && xok) nn('TS').stopTime = xnow(); tmEnd(false); log('stop'); });
+$('#tm-heal').addEventListener('click', () => { $('#tm-i-xite').checked = true; $('#tm-heal').hidden = true; log('healed: back to the live TimeSensor', 'ok'); tmStart(); });
+
+/* =====================================================================
+   4. Transform  (Math/Transform.lean, Math/Quaternion.lean)
+   ===================================================================== */
+const XF = { v: { tx: 0.6, ty: 0.3, tz: 0, cx: 1, cy: 0.5, cz: 0, ra: 0.6, sx: 1.6, sy: 0.7, sz: 1, so: 0.5 }, rax: '0 0 1', sax: '0 1 0' };
+const XSL = [['tx', 'translation x', -2, 2], ['ty', 'translation y', -2, 2], ['tz', 'translation z', -2, 2], ['cx', 'center x', -1.5, 1.5], ['cy', 'center y', -1.5, 1.5], ['cz', 'center z', -1.5, 1.5], ['ra', 'rotation angle', -3.14, 3.14], ['sx', 'scale x', 0.2, 2.5], ['sy', 'scale y', 0.2, 2.5], ['sz', 'scale z', 0.2, 2.5], ['so', 'scaleOrientation angle', -3.14, 3.14]];
+const AXES = ['1 0 0', '0 1 0', '0 0 1', '1 1 0', '1 1 1'];
+const CORN = []; for (const x of [-1, 1]) for (const y of [-0.5, 0.5]) for (const z of [-0.25, 0.25]) CORN.push([x, y, z]);
+const xfXML = () => head + BG + "<DirectionalLight direction='-0.4 -0.8 -0.6' intensity='0.7'/><NavigationInfo type='\"EXAMINE\" \"ANY\"'/><Viewpoint position='3.5 2.5 8' orientation='-0.581 0.814 0 0.493' centerOfRotation='0 0 0'/>" +
+  "<Shape><IndexedLineSet coordIndex='0 1 -1 2 3 -1 4 5 -1'><Coordinate point='-4 0 0 4 0 0 0 -3 0 0 3 0 0 0 -4 0 0 4'/></IndexedLineSet></Shape>" +
+  "<Transform DEF='X'><Shape><Appearance><Material diffuseColor='0.55 0.55 0.53' transparency='0.3'/></Appearance><Box size='2 1 0.5'/></Shape><Transform translation='1.15 0 0' rotation='0 0 1 -1.5708'><Shape><Appearance><Material diffuseColor='0.1 0.1 0.1'/></Appearance><Cone bottomRadius='0.2' height='0.35'/></Shape></Transform></Transform>" +
+  CORN.map((_, k) => `<Transform DEF='G${k}'><Shape><Appearance><Material diffuseColor='1 0.9 0' emissiveColor='0.5 0.45 0'/></Appearance><Sphere radius='0.075'/></Shape></Transform>`).join('') +
+  "<Transform DEF='GC'><Shape><Appearance><Material diffuseColor='1 0.9 0' emissiveColor='0.5 0.45 0'/></Appearance><Box size='0.14 0.14 0.14'/></Shape></Transform>" +
+  '</Scene></X3D>';
+const XF_TH = [
+  { id: 'x-code', says: 'The factored code equals the seven-matrix definition T·C·R·SR·S·SR⁻¹·C⁻¹ at every point.', lean: 'code_eq_spec', clause: '10.4.4', stmt: '∀ t c R SR S SRi p,\n  codeTransform t c R SR S SRi p = specTransform t c R SR S SRi p' },
+  { id: 'x-center', says: 'The center point lands at translation + center.', lean: 'center_goes_to_t_plus_c', clause: '10.4.4', stmt: 'specTransform t c R SR S SRi c = fun i => t i + c i' },
+  { id: 'x-orth', says: 'A rotation built from a unit quaternion is orthogonal: R·Rᵀ = |q|⁴·I.', lean: 'rot_orthogonal', stmt: 'mmul (rot q) (transpose (rot q)) i j =\n  if i = j then q.norm2 * q.norm2 else 0' },
+  { id: 'x-mul', says: 'Composing quaternions composes rotations.', lean: 'rot_mul', stmt: 'rot (p.mul q) i j = mmul (rot p) (rot q) i j' },
+  { id: 'x-norm', says: 'Quaternion norms multiply.', lean: 'norm2_mul', stmt: '(p.mul q).norm2 = p.norm2 * q.norm2' },
+  { id: 'x-dist', says: 'A uniform scale k multiplies squared distances by k².', lean: 'dist2_scale', clause: '10.4.2', stmt: '(k*x0 - k*y0)^2 + … = k^2 * ((x0 - y0)^2 + …)' }
+];
+const axv = s => s.split(' ').map(Number);
+const qa = (ax, ang, norm) => { const L = norm ? Math.hypot(...ax) : 1, s = Math.sin(ang / 2); return [Math.cos(ang / 2), s * ax[0] / L, s * ax[1] / L, s * ax[2] / L]; };
+const qmul = ([a, b, c, d], [e, f, g, h]) => [a * e - b * f - c * g - d * h, a * f + b * e + c * h - d * g, a * g - b * h + c * e + d * f, a * h + b * g - c * f + d * e];
+const qn2 = q => q.reduce((s, x) => s + x * x, 0);
+const rot = ([w, x, y, z]) => [[w * w + x * x - y * y - z * z, 2 * (x * y - w * z), 2 * (x * z + w * y)], [2 * (x * y + w * z), w * w - x * x + y * y - z * z, 2 * (y * z - w * x)], [2 * (x * z - w * y), 2 * (y * z + w * x), w * w - x * x - y * y + z * z]];
+const mm = (A, Bm) => A.map((r, i) => [0, 1, 2].map(j => r[0] * Bm[0][j] + r[1] * Bm[1][j] + r[2] * Bm[2][j]));
+const tr = A => [0, 1, 2].map(i => [0, 1, 2].map(j => A[j][i]));
+const mv = (A, p) => A.map(r => r[0] * p[0] + r[1] * p[1] + r[2] * p[2]);
+const dg = s => [[s[0], 0, 0], [0, s[1], 0], [0, 0, s[2]]];
+const add = (a, b) => a.map((x, i) => x + b[i]), sub = (a, b) => a.map((x, i) => x - b[i]);
+const m4 = (L, t) => [[...L[0], t[0]], [...L[1], t[1]], [...L[2], t[2]], [0, 0, 0, 1]];
+const m4m = (A, Bm) => A.map(r => [0, 1, 2, 3].map(j => r[0] * Bm[0][j] + r[1] * Bm[1][j] + r[2] * Bm[2][j] + r[3] * Bm[3][j]));
+const I3 = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], Z = [0, 0, 0];
+function xfParams(P) { return { t: [P.tx, P.ty, P.tz], c: [P.cx, P.cy, P.cz], s: [P.sx, P.sy, P.sz], rax: P.rax, ra: P.ra, sax: P.sax, so: P.so }; }
+function specT(p, Q) { // literal 4×4 chain from 19775-1 10.4.4
+  const R = rot(qa(Q.rax, Q.ra, true)), SR = rot(qa(Q.sax, Q.so, true));
+  const M = [m4(I3, Q.t), m4(I3, Q.c), m4(R, Z), m4(SR, Z), m4(dg(Q.s), Z), m4(tr(SR), Z), m4(I3, Q.c.map(x => -x))].reduce(m4m);
+  return [0, 1, 2].map(i => M[i][0] * p[0] + M[i][1] * p[1] + M[i][2] * p[2] + M[i][3]);
+}
+function implT(p, Q, impl) {
+  const R = rot(qa(Q.rax, Q.ra, impl !== 'unnorm')), SR = rot(qa(Q.sax, Q.so, impl !== 'unnorm')), Sm = dg(Q.s);
+  let L = impl === 'srnoinv' ? mm(mm(mm(R, SR), Sm), SR) : impl === 'order' ? mm(mm(mm(SR, Sm), tr(SR)), R) : mm(mm(mm(R, SR), Sm), tr(SR));
+  if (impl === 'nocenter') return add(mv(L, p), Q.t);
+  return add(mv(L, p), sub(add(Q.t, Q.c), mv(L, Q.c)));
+}
+const dist = (a, b) => Math.hypot(...sub(a, b));
+function xfCheck(Q, impl, quiet) {
+  const pts = [...CORN]; for (let k = 0; k < 200; k++) pts.push([Math.random() * 6 - 3, Math.random() * 6 - 3, Math.random() * 6 - 3]);
+  let worst = 0, wp = null;
+  for (const p of pts) { const d = dist(implT(p, Q, impl), specT(p, Q)); if (d > worst) { worst = d; wp = p; } }
+  if (quiet) return { worst, wp };
+  const f = v => v.map(x => x.toFixed(2)).join(' ');
+  mark('x-code', worst < 1e-9 ? 'ok' : 'bad', worst < 1e-9 ? `Largest gap over the 8 corners and 200 random points: ${worst === 0 ? 'none, not even rounding' : sci(worst) + ', rounding'}.` : `At (${f(wp)}) the code gives (${f(implT(wp, Q, impl))}), the definition (${f(specT(wp, Q))}).`);
+  const cc = dist(implT(Q.c, Q, impl), add(Q.t, Q.c));
+  mark('x-center', cc < 1e-9 ? 'ok' : 'bad', cc < 1e-9 ? `Center lands at (${f(add(Q.t, Q.c))}).` : `Center lands ${cc.toFixed(3)} away from translation + center.`);
+  const q = qa(Q.rax, Q.ra, impl !== 'unnorm'), R = rot(q), RR = mm(R, tr(R)), n4 = qn2(q) ** 2;
+  const offI = Math.max(...[0, 1, 2].flatMap(i => [0, 1, 2].map(j => Math.abs(RR[i][j] - (i === j ? 1 : 0))))), offP = Math.max(...[0, 1, 2].flatMap(i => [0, 1, 2].map(j => Math.abs(RR[i][j] - (i === j ? n4 : 0)))));
+  mark('x-orth', offI < 1e-9 ? 'ok' : 'bad', offI < 1e-9 ? `R·Rᵀ is the identity to ${sci(offI)}.` : `R·Rᵀ = ${n4.toFixed(3)}·I, not I: |q|² = ${qn2(q).toFixed(3)}. The theorem predicts this to ${sci(offP)}; the fix is to normalise the axis.`);
+  const q2 = qa(Q.sax, Q.so, impl !== 'unnorm'), lhs = rot(qmul(q, q2)), rhs = mm(rot(q), rot(q2));
+  mark('x-mul', 'ok', `rot(r ⊗ sr) − rot(r)·rot(sr): largest entry ${sci(Math.max(...[0, 1, 2].flatMap(i => [0, 1, 2].map(j => Math.abs(lhs[i][j] - rhs[i][j])))))}.`);
+  mark('x-norm', 'ok', `|r ⊗ sr|² − |r|²·|sr|² = ${sci(qn2(qmul(q, q2)) - qn2(q) * qn2(q2))}.`);
+  if (Math.abs(Q.s[0] - Q.s[1]) < 1e-9 && Math.abs(Q.s[1] - Q.s[2]) < 1e-9) {
+    const k = Q.s[0]; let w2 = 0;
+    for (let i = 0; i < 8; i++) for (let j = i + 1; j < 8; j++) w2 = Math.max(w2, Math.abs(dist(implT(CORN[i], Q, impl), implT(CORN[j], Q, impl)) ** 2 - k * k * dist(CORN[i], CORN[j]) ** 2));
+    mark('x-dist', w2 < 1e-9 ? 'ok' : 'bad', w2 < 1e-9 ? `Every corner-to-corner distance² scaled by k² = ${(k * k).toFixed(3)}.` : `A corner distance² is off by ${w2.toFixed(3)} from k² times the original.`);
+  } else mark('x-dist', 'na', 'Set the three scale sliders equal to test it.');
+  $('#xf-heal').hidden = impl === 'code' || !VER.some(t => t.st === 'bad');
+}
+function xfUpdate() {
+  const P = { ...XF.v, rax: axv(XF.rax), sax: axv(XF.sax) }, Q = xfParams(P), impl = radio('xf-impl');
+  if (xok && worldLab === 'transform') {
+    const X = nn('X');
+    X.translation = V3(...Q.t); X.center = V3(...Q.c); X.scale = V3(...Q.s);
+    X.rotation = new X3D.SFRotation(...Q.rax, Q.ra); X.scaleOrientation = new X3D.SFRotation(...Q.sax, Q.so);
+    CORN.forEach((p, k) => (nn('G' + k).translation = V3(...implT(p, Q, impl))));
+    nn('GC').translation = V3(...implT(Q.c, Q, impl));
+  }
+  xfCheck(Q, impl);
+}
+function xfUI() {
+  $('#xf-sl').innerHTML = XSL.map(([k, l, a, b]) => `<label for="xf-${k}">${l} <b id="xf-${k}-v">${XF.v[k].toFixed(2)}</b><input type="range" id="xf-${k}" data-k="${k}" min="${a}" max="${b}" step="0.01" value="${XF.v[k]}"></label>`).join('') +
+    `<label for="xf-rax">rotation axis<select id="xf-rax">${AXES.map(a => `<option${a === XF.rax ? ' selected' : ''}>${a}</option>`).join('')}</select></label><label for="xf-sax">scaleOrientation axis<select id="xf-sax">${AXES.map(a => `<option${a === XF.sax ? ' selected' : ''}>${a}</option>`).join('')}</select></label>`;
+}
+$('#xf-sl').addEventListener('input', e => { const k = e.target.dataset.k; if (k) { XF.v[k] = +e.target.value; $(`#xf-${k}-v`).textContent = XF.v[k].toFixed(2); } if (e.target.id === 'xf-rax') XF.rax = e.target.value; if (e.target.id === 'xf-sax') XF.sax = e.target.value; xfUpdate(); });
+$('#xf-sl').addEventListener('change', e => { if (e.target.tagName === 'SELECT') { if (e.target.id === 'xf-rax') XF.rax = e.target.value; else XF.sax = e.target.value; xfUpdate(); } });
+$$('input[name="xf-impl"]').forEach(r => r.addEventListener('change', () => { setTheorems(XF_TH); xfUpdate(); log(`code under test: ${r.nextElementSibling.textContent}`); }));
+$('#xf-heal').addEventListener('click', () => { $('#xf-i-code').checked = true; setTheorems(XF_TH); xfUpdate(); log('healed: factored form restored', 'ok'); });
+$('#xf-rand').addEventListener('click', () => {
+  const impl = radio('xf-impl'), r = () => Math.random() * 4 - 2, ax = () => [r(), r(), r()];
+  let worst = 0, ce = null;
+  for (let k = 0; k < 10000; k++) {
+    const Q = { t: ax(), c: ax(), s: [0.2 + Math.random() * 2, 0.2 + Math.random() * 2, 0.2 + Math.random() * 2], rax: ax(), ra: r() * 1.6, sax: ax(), so: r() * 1.6 };
+    const p = ax(), d = dist(implT(p, Q, impl), specT(p, Q));
+    if (d > worst) { worst = d; ce = { Q, p }; }
+  }
+  mark('x-code', worst < 1e-9 ? 'ok' : 'bad', worst < 1e-9 ? `10,000 random Transforms and points, with random unnormalised axes: largest gap ${worst === 0 ? 'zero' : sci(worst)}.` : `10,000 random Transforms: the worst point is off by ${worst.toFixed(3)}.`);
+  log(`10,000 random Transforms: largest gap ${sci(worst)}`, worst < 1e-9 ? 'ok' : 'bad');
+  $('#xf-heal').hidden = impl === 'code' || worst < 1e-9;
+});
+async function xfInit() {
+  setTheorems(XF_TH);
+  if (xok) { await loadWorld(xfXML()); worldLab = 'transform'; }
+  cap('<span>The grey box is X_ITE\'s own Transform. <b>Yellow</b>: its corners and center as the code under test computes them. Drag to orbit.</span>');
+  ov(''); xfUI(); xfUpdate();
+}
+
+/* =====================================================================
+   5. BRDF  (Math/BRDF.lean)
+   ===================================================================== */
+const BR = { v: { rough: 0.45, m: 0.8, sr: 0.5, coat: 0.3, phi: 2.1, gain: 20 }, N: 41, pend: 0 };
+const BSL = [['rough', 'roughness', 0.05, 1], ['m', 'sheen strength m', 0, 1], ['sr', 'sheen roughness', 0.1, 1], ['coat', 'coat strength', 0, 1], ['phi', 'azimuth between l and v', 0, 3.14], ['gain', 'height gain', 1, 60]];
+const brXML = () => head + BG + "<NavigationInfo type='\"EXAMINE\" \"ANY\"'/><Viewpoint position='0 3.5 4.4' orientation='1 0 0 -0.66' centerOfRotation='0 0 0'/><DirectionalLight direction='0.3 -1 -0.4' intensity='0.6'/>" +
+  `<Transform translation='-2 0 -2'><Shape><Appearance><Material diffuseColor='1 1 1' specularColor='0.15 0.15 0.15'/></Appearance><ElevationGrid DEF='EG' xDimension='41' zDimension='41' xSpacing='0.1' zSpacing='0.1' solid='false' creaseAngle='3' height='${Array(41 * 41).fill(0).join(' ')}'><Color DEF='EC' color='${Array(41 * 41).fill('0.85 0.85 0.83').join(' ')}'/></ElevationGrid></Shape>` +
+  "<Shape><IndexedLineSet coordIndex='0 1 2 3 0 -1 0 2 -1'><Coordinate point='0 0 0 4 0 0 4 0 4 0 0 4'/></IndexedLineSet></Shape></Transform>" +
+  '</Scene></X3D>';
+const BR_TH = [
+  { id: 'r-recip', says: 'The full BRDF is reciprocal: f(l, v) = f(v, l).', lean: 'withSheenKHR_reciprocal', stmt: '(∀ a b, mn a b = mn b a) →\nwithSheenKHR … nh nl nv … = withSheenKHR … nh nv nl …' },
+  { id: 'r-defect', says: 'With one-direction sheen scaling, the error is exactly (1 − fc)·base·m·(E(n·l) − E(n·v)).', lean: 'withSheen_defect', stmt: 'withSheen … nh nl nv … - withSheen … nh nv nl … =\n  (1 - fc) * (base …) * m * (E nl - E nv)' },
+  { id: 'r-base', says: 'GGX base plus coat, without sheen, is reciprocal.', lean: 'baseCoat_reciprocal', stmt: 'baseCoat sqrt pi a2 ca2 nh nl nv f diff fc =\nbaseCoat sqrt pi a2 ca2 nh nv nl f diff fc' },
+  { id: 'r-dv', says: 'The height-correlated GGX term D·V is symmetric in n·l and n·v.', lean: 'ggxDV_symm', stmt: 'ggxDV sqrt pi a2 nh nl nv = ggxDV sqrt pi a2 nh nv nl' },
+  { id: 'r-sheen', says: 'The sheen visibility denominator is symmetric.', lean: 'sheenDen_symm', stmt: 'sheenDen nl nv = sheenDen nv nl' },
+  { id: 'r-vh', says: 'For unit l and v, v·h = l·h, so Fresnel is symmetric.', lean: 'vh_eq_lh', stmt: '|l| = 1 → |v| = 1 → v·(l + v) = l·(l + v)' }
+];
+const Ecurve = (mu, sr, kind) => kind === 'const' ? 0.25 : kind === 'steep' ? 0.7 * Math.pow(1 - mu, 5) * (0.4 + sr) : sr * (0.45 * Math.pow(1 - mu, 3) + 0.08);
+function brdf(l, v, P, form, kind, parts) {
+  const nl = l[2], nv = v[2], hh = add(l, v), hl = Math.hypot(...hh), h = hh.map(x => x / hl), nh = h[2], vh = v[0] * h[0] + v[1] * h[1] + v[2] * h[2];
+  const al = P.rough * P.rough, a2 = al * al;
+  const D = a2 / (Math.PI * (nh * nh * (a2 - 1) + 1) ** 2);
+  const Vis = 0.5 / (nl * Math.sqrt(nv * nv * (1 - a2) + a2) + nv * Math.sqrt(nl * nl * (1 - a2) + a2));
+  const F = 0.04 + 0.96 * Math.pow(1 - vh, 5);
+  const base = D * Vis * F + 0.6 * (1 - F) / Math.PI;
+  const as = P.sr * P.sr, Dc = (2 + 1 / as) * Math.pow(Math.max(1 - nh * nh, 0), 0.5 / as) / (2 * Math.PI), Vs = 1 / (4 * (nl + nv - nl * nv));
+  const sheen = P.m * Dc * Vs;
+  const ca = 0.01, Dcoat = ca / (Math.PI * (nh * nh * (ca - 1) + 1) ** 2), Vcoat = 0.5 / (nl * Math.sqrt(nv * nv * (1 - ca) + ca) + nv * Math.sqrt(nl * nl * (1 - ca) + ca));
+  const fc = P.coat * (0.04 + 0.96 * Math.pow(1 - vh, 5));
+  const Ev = Ecurve(nv, P.sr, kind), El = Ecurve(nl, P.sr, kind);
+  const scale = form === 'khr' ? Math.min(1 - P.m * Ev, 1 - P.m * El) : 1 - P.m * Ev;
+  if (parts) { parts.base = base; parts.fc = fc; parts.El = El; parts.Ev = Ev; parts.dv = D * Vis; parts.sd = 4 * (nl + nv - nl * nv); parts.vh = vh; parts.lh = l[0] * h[0] + l[1] * h[1] + l[2] * h[2]; parts.bc = fc * Dcoat * Vcoat + (1 - fc) * base; }
+  return fc * Dcoat * Vcoat + (1 - fc) * (base * scale + sheen);
+}
+function brCompute() {
+  const P = BR.v, form = radio('br-form'), kind = $('#br-e').value, N = BR.N, H = new Float64Array(N * N);
+  let fmax = 0, dmax = 0, res = 0, dvS = 0, sdS = 0, vhS = 0, bcS = 0;
+  const ang = i => (i / (N - 1)) * 85 * Math.PI / 180;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const tl = ang(i), tv = ang(j);
+    const l = [Math.sin(tl), 0, Math.cos(tl)], v = [Math.sin(tv) * Math.cos(P.phi), Math.sin(tv) * Math.sin(P.phi), Math.cos(tv)];
+    const a = {}, b = {};
+    const f1 = brdf(l, v, P, form, kind, a), f2 = brdf(v, l, P, form, kind, b);
+    const d = f1 - f2, pred = form === 'khr' ? 0 : (1 - a.fc) * a.base * P.m * (a.El - a.Ev);
+    H[i + j * N] = d; fmax = Math.max(fmax, f1); dmax = Math.max(dmax, Math.abs(d)); res = Math.max(res, Math.abs(d - pred));
+    dvS = Math.max(dvS, Math.abs(a.dv - b.dv)); sdS = Math.max(sdS, Math.abs(a.sd - b.sd)); vhS = Math.max(vhS, Math.abs(a.vh - a.lh)); bcS = Math.max(bcS, Math.abs(a.bc - b.bc));
+  }
+  const rel = dmax / fmax, flat = rel < 1e-9;
+  mark('r-recip', flat ? 'ok' : 'bad', flat ? `Largest |f(l,v) − f(v,l)| over the grid: ${sci(dmax)}, rounding.` : `|f(l,v) − f(v,l)| reaches ${sci(dmax)}, ${(rel * 100).toFixed(1)}% of the peak value. ${form === 'khr' ? '' : 'This is the one-direction form; the KHR min form fixes it.'}`);
+  mark('r-defect', res < 1e-9 * fmax ? 'ok' : 'bad', form === 'khr' ? `The KHR form has no defect to predict; residual ${sci(res)}.` : `The surface minus the Lean formula: largest residual ${sci(res)}, while the defect itself reaches ${sci(dmax)}.`);
+  mark('r-base', bcS < 1e-9 * fmax ? 'ok' : 'bad', `Largest base-plus-coat asymmetry: ${sci(bcS)}.`);
+  mark('r-dv', dvS < 1e-9 * fmax ? 'ok' : 'bad', `Largest D·V asymmetry: ${sci(dvS)}.`);
+  mark('r-sheen', sdS < 1e-12 ? 'ok' : 'bad', `Largest asymmetry: ${sci(sdS)}.`);
+  mark('r-vh', vhS < 1e-12 ? 'ok' : 'bad', `Largest |v·h − l·h|: ${sci(vhS)}.`);
+  $('#br-heal').hidden = form === 'khr' || flat;
+  cap(`<span>Left to right: light angle 0°→85°. Front to back: view angle. Height: f(l,v) − f(v,l) ×${P.gain} of peak. <b>Red</b> up, <b>blue</b> down, flat means reciprocal.</span>`);
+  if (xok && worldLab === 'brdf') {
+    const hs = [], cs = [];
+    for (let k = 0; k < N * N; k++) {
+      const y = (H[k] / fmax) * P.gain; hs.push(Math.max(-2, Math.min(2, y)));
+      const t = Math.min(1, Math.abs(H[k] / fmax) * P.gain * 1.6);
+      const c = H[k] >= 0 ? [0.85 + (0.84 - 0.85) * t, 0.85 + (0.18 - 0.85) * t, 0.83 + (0.13 - 0.83) * t] : [0.85 + (0.18 - 0.85) * t, 0.85 + (0.43 - 0.85) * t, 0.83 + (0.56 - 0.83) * t];
+      cs.push(COL(...c));
+    }
+    const eg = nn('EG'); eg.set_height = new X3D.MFFloat(...hs); nn('EC').color = new X3D.MFColor(...cs);
+  }
+}
+function brSchedule() { if (BR.pend) return; BR.pend = requestAnimationFrame(() => { BR.pend = 0; brCompute(); }); }
+function brUI() {
+  $('#br-sl').innerHTML = BSL.map(([k, l, a, b]) => `<label for="br-${k}">${l} <b id="br-${k}-v">${BR.v[k].toFixed(2)}</b><input type="range" id="br-${k}" data-k="${k}" min="${a}" max="${b}" step="0.01" value="${BR.v[k]}"></label>`).join('');
+}
+$('#br-sl').addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; BR.v[k] = +e.target.value; $(`#br-${k}-v`).textContent = BR.v[k].toFixed(2); brSchedule(); });
+$('#br-e').addEventListener('change', brSchedule);
+$$('input[name="br-form"]').forEach(r => r.addEventListener('change', () => { brSchedule(); log(`sheen scaling: ${r.nextElementSibling.textContent}`); }));
+$('#br-heal').addEventListener('click', () => { $('#br-f-k').checked = true; brCompute(); log('healed: KHR min form', 'ok'); });
+async function brInit() {
+  setTheorems(BR_TH);
+  if (xok) { await loadWorld(brXML()); worldLab = 'brdf'; }
+  ov(''); brUI(); brCompute();
+}
+
+/* =====================================================================
+   6. Field types and ROUTE typing  (Schema/*.lean)
+   ===================================================================== */
+// [node DEF, node type, field, standard type, standard access, X_ITE type, X_ITE access]
+const FLD = [
+  ['TS', 'TimeSensor', 'fraction_changed', 'SFFloat', 'outputOnly'], ['TS', 'TimeSensor', 'elapsedTime', 'SFTime', 'outputOnly'], ['TS', 'TimeSensor', 'cycleTime', 'SFTime', 'outputOnly'], ['TS', 'TimeSensor', 'isActive', 'SFBool', 'outputOnly'],
+  ['SI', 'ScalarInterpolator', 'value_changed', 'SFFloat', 'outputOnly'], ['IS', 'IntegerSequencer', 'value_changed', 'SFInt32', 'outputOnly'], ['PI', 'PositionInterpolator', 'value_changed', 'SFVec3f', 'outputOnly'], ['BT', 'BooleanToggle', 'toggle', 'SFBool', 'inputOutput'],
+  ['PS', 'ParticleSystem', 'particleLifetime', 'SFFloat', 'inputOutput', 'SFTime', 'inputOutput'], ['PS', 'ParticleSystem', 'lifetimeVariation', 'SFFloat', 'inputOutput'], ['PS', 'ParticleSystem', 'maxParticles', 'SFInt32', 'inputOutput'],
+  ['BA', 'BufferAudioSource', 'loopStart', 'SFFloat', 'inputOutput', 'SFTime', 'inputOutput'], ['SI', 'ScalarInterpolator', 'set_fraction', 'SFFloat', 'inputOnly'], ['TR', 'Transform', 'translation', 'SFVec3f', 'inputOutput'],
+  ['TS', 'TimeSensor', 'cycleInterval', 'SFTime', 'inputOutput'], ['TS', 'TimeSensor', 'enabled', 'SFBool', 'inputOutput'], ['VP', 'Viewpoint', 'set_bind', 'SFBool', 'inputOnly'], ['TS', 'TimeSensor', 'isActive', 'SFBool', 'outputOnly']
+].map(([d, n, f, t, a, xt, xa]) => ({ d, n, f, t, a, xt: xt || t, xa: xa || a }));
+const SRC = FLD.slice(0, 8), DST = FLD.slice(8);
+const DIFFS = [['BufferAudioSource', 'loopEnd', 'SFFloat', 'SFTime', 'confirmed'], ['BufferAudioSource', 'loopStart', 'SFFloat', 'SFTime', 'confirmed'], ['InlineGeometry', 'smooth', 'initializeOnly', 'inputOutput', 'to confirm'], ['OrthoViewpoint', 'fieldOfView', 'MFFloat', 'SFVec4f', 'to confirm'], ['ParticleSystem', 'particleLifetime', 'SFFloat', 'SFTime', 'confirmed'], ['RenderedTexture', 'height', 'initializeOnly', 'inputOutput', 'to confirm']];
+const legal = (s, d, x) => (x ? s.xt === d.xt : s.t === d.t) && ['outputOnly', 'inputOutput'].includes(x ? s.xa : s.a) && ['inputOnly', 'inputOutput'].includes(x ? d.xa : d.a);
+const scXML = () => head + BG + "<NavigationInfo type='\"EXAMINE\" \"ANY\"'/><Viewpoint DEF='VP' position='0 1.2 7'/>" +
+  "<TimeSensor DEF='TS' cycleInterval='3' loop='true'/><ScalarInterpolator DEF='SI' key='0 0.5 1' keyValue='0.3 3 0.3'/><IntegerSequencer DEF='IS' key='0 1' keyValue='50 400'/><PositionInterpolator DEF='PI' key='0 0.5 1' keyValue='-1 0 0 1 0 0 -1 0 0'/><BooleanToggle DEF='BT'/>" +
+  "<ROUTE fromNode='TS' fromField='fraction_changed' toNode='SI' toField='set_fraction'/><ROUTE fromNode='TS' fromField='fraction_changed' toNode='PI' toField='set_fraction'/><ROUTE fromNode='TS' fromField='fraction_changed' toNode='IS' toField='set_fraction'/>" +
+  "<Sound><BufferAudioSource DEF='BA'/></Sound>" +
+  "<Transform DEF='TR' translation='0 -1 0'><ParticleSystem DEF='PS' maxParticles='400' particleLifetime='1.6' lifetimeVariation='0.2' particleSize='0.06 0.06' geometryType='QUAD'><ConeEmitter direction='0 1 0' angle='0.35' speed='2.2'/><ForcePhysicsModel force='0 -0.6 0'/><Appearance><Material emissiveColor='0.12 0.12 0.12' diffuseColor='0 0 0'/></Appearance></ParticleSystem>" +
+  "<Shape><Appearance><Material diffuseColor='1 0.9 0'/></Appearance><Cylinder radius='0.25' height='0.2'/></Shape></Transform>" +
+  '</Scene></X3D>';
+const SC_TH = [
+  { id: 's-diff', says: 'X_ITE and the standard disagree on exactly six fields.', lean: 'encodings_disagree_exactly', clause: 'X3DUOM', stmt: 'diffs = [loopEnd, loopStart, smooth,\n         fieldOfView, particleLifetime, height]\n  := by decide +kernel', kind: 'decided over 266 + 299 nodes' },
+  { id: 's-rule', says: 'A ROUTE needs the same type at both ends, from an output to an input.', lean: 'rust_route_table_sound', clause: '4.4.8.2', stmt: 'badRouteEntries = [] := by decide +kernel' },
+  { id: 's-self', says: 'X_ITE\'s live ROUTE checks follow its own field table.', lean: 'encodings_disagree_exactly', kind: 'checked live', stmt: 'Each live addRoute result matches the ROUTE rule\napplied to the X_ITE table the proof was run on.', hint: 'Press Try all 80 pairs.' },
+  { id: 's-pred', says: 'Every live disagreement with the standard comes from one of the six.', lean: 'encodings_disagree_exactly', kind: 'checked live', stmt: 'live(src, dst) ≠ standard(src, dst) →\n  (dst.node, dst.field) ∈ diffs', hint: 'Press Try all 80 pairs.' },
+  { id: 's-bind', says: 'The seven bindable nodes all have set_bind, isBound and bindTime.', lean: 'bindables_have_interface', clause: '7.2.2', stmt: 'badBindables = [] := by decide +kernel' }
+];
+async function liveRoute(s, d) {
+  try { const r = S.addRoute(nn(s.d), s.f, nn(d.d), d.f); return { ok: true, r }; }
+  catch (e) { return { ok: false, msg: String(e.message || e).split('\n')[0].slice(0, 160) }; }
+}
+const fname = x => `${x.n}.${x.f}`;
+function scVerdict(s, d, live) {
+  const st = legal(s, d, false), xt = legal(s, d, true);
+  const cell = b => `<td class="${b ? 'y' : 'n'}">${b ? 'allowed' : 'refused'}</td>`;
+  $('#sc-verdict').innerHTML = `<table><thead><tr><th>ROUTE</th><th>Standard (X3DUOM)</th><th>X_ITE's table</th><th>X_ITE, live</th></tr></thead><tbody><tr><td><code>${esc(fname(s))}</code> → <code>${esc(fname(d))}</code><br><span class="note">${esc(s.t)} ${esc(s.a)} → ${esc(d.t)}${d.xt !== d.t ? ` (X_ITE: ${esc(d.xt)})` : ''} ${esc(d.a)}</span></td>${cell(st)}${cell(xt)}${live ? cell(live.ok) : '<td>not tried</td>'}</tr></tbody></table>${live && !live.ok ? `<p class="note">X_ITE says: ${esc(live.msg)}</p>` : ''}` +
+    `<h3 style="font-size:16px;margin:16px 0 4px">The six disagreements</h3><table><thead><tr><th>Field</th><th>Standard</th><th>X_ITE 16.9.1</th><th>Spec text</th></tr></thead><tbody>${DIFFS.map(r => `<tr><td><code>${r[0]}.${r[1]}</code></td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td></tr>`).join('')}</tbody></table>`;
+}
+function scUI() {
+  $('#sc-src').innerHTML = SRC.map((x, i) => `<option value="${i}">${esc(fname(x))} (${x.t})</option>`).join('');
+  $('#sc-dst').innerHTML = DST.map((x, i) => `<option value="${i}">${esc(fname(x))} (${x.t}${x.xt !== x.t ? ', X_ITE ' + x.xt : ''})</option>`).join('');
+  $('#sc-src').value = '4'; $('#sc-dst').value = '0';
+  scVerdict(SRC[4], DST[0], null);
+}
+const scSel = () => [SRC[+$('#sc-src').value], DST[+$('#sc-dst').value]];
+$('#sc-src').addEventListener('change', () => scVerdict(...scSel(), null));
+$('#sc-dst').addEventListener('change', () => scVerdict(...scSel(), null));
+let SC_LIVE = [];
+$('#sc-try').addEventListener('click', async () => {
+  const [s, d] = scSel(); if (!xok) { log('X_ITE is not available here', 'bad'); scVerdict(s, d, null); return; }
+  const r = await liveRoute(s, d); if (r.ok) SC_LIVE.push(r.r);
+  scVerdict(s, d, r);
+  const st = legal(s, d, false);
+  log(`${fname(s)} → ${fname(d)}: standard ${st ? 'allows' : 'refuses'}, X_ITE ${r.ok ? 'accepted' : 'refused'}${r.ok && s.f === 'cycleTime' && d.f === 'particleLifetime' ? ' (lifetime now ≈ ' + Math.round(xnow() / 3.156e7) + ' years)' : ''}`, st === r.ok ? 'ok' : 'bad');
+});
+$('#sc-clear').addEventListener('click', () => { for (const r of SC_LIVE) try { S.deleteRoute(r); } catch (e) { } SC_LIVE = []; if (xok) { nn('PS').particleLifetime = 1.6; } log('live ROUTEs removed'); });
+$('#sc-all').addEventListener('click', async () => {
+  if (!xok) { log('X_ITE is not available here', 'bad'); return; }
+  let self = 0, n = 0; const dis = [], selfBad = [];
+  for (const s of SRC) for (const d of DST) {
+    n++;
+    const r = await liveRoute(s, d); if (r.ok) try { S.deleteRoute(r.r); } catch (e) { }
+    if (r.ok === legal(s, d, true)) self++; else selfBad.push(`${fname(s)} → ${fname(d)}`);
+    if (r.ok !== legal(s, d, false)) dis.push([s, d, r.ok]);
+  }
+  const unexplained = dis.filter(([, d]) => !DIFFS.some(x => x[0] === d.n && x[1] === d.f));
+  mark('s-self', self === n ? 'ok' : 'bad', self === n ? `${n} of ${n} live results match X_ITE's generated table.` : `${self} of ${n} match. Off: ${selfBad.slice(0, 3).join('; ')}.`);
+  mark('s-pred', unexplained.length ? 'bad' : 'ok', `${dis.length} of ${n} pairs disagree with the standard, all on ${[...new Set(dis.map(([, d]) => fname(d)))].join(' and ')}${unexplained.length ? `; ${unexplained.length} not on the list` : ', both on the proved list'}.`);
+  log(`80 live pairs: ${self}/${n} match X_ITE's table; ${dis.length} disagree with the standard`, unexplained.length || self !== n ? 'bad' : 'ok');
+  dis.forEach(([s, d, ok]) => log(`  ${fname(s)} → ${fname(d)}: X_ITE ${ok ? 'accepts' : 'refuses'}, standard ${ok ? 'refuses' : 'allows'}`, 'gap'));
+});
+async function scInit() {
+  setTheorems(SC_TH);
+  mark('s-diff', 'ok', 'Kernel-checked: loopEnd, loopStart, smooth, fieldOfView, particleLifetime, height.');
+  mark('s-rule', 'ok', 'Kernel-checked for x3d.wgpu\'s 30-entry ROUTE table.');
+  mark('s-bind', 'ok', 'Background, Fog, GeoViewpoint, NavigationInfo, OrthoViewpoint, TextureBackground, Viewpoint.');
+  if (xok) { await loadWorld(scXML()); worldLab = 'schema'; SC_LIVE = []; }
+  cap('<span>A ParticleSystem, a TimeSensor and three interpolators. Route their fields together and see who accepts what.</span>');
+  ov(''); scUI();
+}
+
+/* ---------- tabs ---------- */
+const INIT = { cascade: caInit, binding: biInit, time: tmInit, transform: xfInit, brdf: brInit, schema: scInit };
+let curLab = null, switching = Promise.resolve();
+function show(id) {
+  if (!INIT[id] && id !== 'findings') id = 'cascade';
+  if (id === curLab) return;
+  curLab = id;
+  $$('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.lab === id));
+  $$('.sec').forEach(s => s.classList.toggle('on', s.dataset.for === id));
+  $('#labview').hidden = id === 'findings';
+  if (location.hash.slice(1) !== id) history.replaceState(null, '', '#' + id);
+  if (id === 'findings') return;
+  $('#log').textContent = '';
+  switching = switching.then(() => INIT[id]()).catch(e => { log('error: ' + e.message, 'bad'); console.error(e); });
+}
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(b.dataset.lab); });
+$('#tabs').addEventListener('keydown', e => {
+  if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+  const bs = $$('#tabs button'), i = bs.indexOf(document.activeElement); if (i < 0) return;
+  const j = (i + (e.key === 'ArrowRight' ? 1 : -1) + bs.length) % bs.length; bs[j].focus(); show(bs[j].dataset.lab);
+});
+addEventListener('hashchange', () => show(location.hash.slice(1)));
+const ro = new ResizeObserver(() => { if (curLab === 'cascade') caLabels(); tmDraw(); });
+ro.observe($('#stage'));
+
+function start() {
+  biUI();
+  requestAnimationFrame(caGlowLoop);
+  show(location.hash.slice(1) || 'cascade');
+}
+function noX3D(why) {
+  xok = false;
+  $$('input[value="xite"]').forEach(r => { r.disabled = true; r.nextElementSibling.style.opacity = .45; });
+  const alt = { 'ca-impl': 'ca-i-lean', 'bi-impl': 'bi-i-fix', 'tm-impl': 'tm-i-fmod' };
+  for (const k in alt) $('#' + alt[k]).checked = true;
+  $('#stage').innerHTML = `<p class="nogl">The live X3D browser couldn't start here (${esc(why)}). The models, mutants and theorem checks all still run.</p>`;
+}
+if (window.X3D) {
+  let started = false;
+  const go = () => { if (started) return; started = true; start(); };
+  X3D(() => {
+    try { B = X3D.getBrowser('#x3d'); B.setBrowserOption && B.setBrowserOption('PrimitiveQuality', 'HIGH'); xok = true; }
+    catch (e) { noX3D(e.message); }
+    go();
+  }, e => { noX3D(String(e && e.message || 'no WebGL 2')); go(); });
+  setTimeout(() => { if (!started) { noX3D('it took too long to load'); go(); } }, 15000);
+} else { noX3D('the X_ITE script did not load'); start(); }
+}
+
+</script>
+</body>
+</html>
