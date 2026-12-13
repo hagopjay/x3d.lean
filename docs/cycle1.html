@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lean for x3d: an evaluation</title>
+<meta name="claude:search" content="An evaluation of Lean 4, Mathlib and AI theorem proving for the x3d.wgpu X3D renderer, the loom knowledge graph and related work. Compares Lean with Verus, Kani, Aeneas, Creusot, Rocq and Isabelle, ranks provable claims about the X3D event model, transforms, BRDFs and parsing, shows a working Lean proof of concept for ROUTE cascades and Viewpoint binding, and lays out a phased spec to proof to test flywheel. Newspaper explainer style with red accents.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#e7edf0);--mute:light-dark(#4b5560,#a5b3bb);--red:light-dark(#e3120b,#ff5b4f);--slate:light-dark(#2e6f8e,#82bcd6);--green:light-dark(#1d7a46,#6fd39b);--amber:light-dark(#9a6700,#e6b450);--panel:light-dark(#e3ecf0,#182730);--rule:light-dark(#cdd8de,#2b3c46);--code:light-dark(#f3f6f8,#0b1317)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+code,pre{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.86em}
+code{background:var(--code);padding:1px 5px;border-radius:4px}
+pre{background:var(--code);padding:14px 16px;border-radius:6px;border:1px solid var(--rule);font-size:13px;line-height:1.5;margin:14px 0}
+pre code{background:none;padding:0;font-size:inherit}
+pre .c{color:var(--mute)}pre .k{color:var(--red);font-weight:600}
+a{color:var(--slate);text-underline-offset:2px}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.08;margin:0}
+h1{font-size:clamp(34px,5.2vw,52px);letter-spacing:-.01em}
+h2{font-size:clamp(28px,3.6vw,38px);margin:0 0 14px}
+h3{font-size:22px;margin:26px 0 8px}
+p{margin:0 0 14px;max-width:72ch}
+ul{max-width:76ch}li{margin:4px 0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.tab{display:inline-block;background:var(--red);color:#fff;font-weight:700;font-size:14px;padding:6px 12px;margin-bottom:18px}
+header{padding:30px 0 10px;border-bottom:1px solid var(--rule)}
+.dek{font-size:19px;line-height:1.5;max-width:64ch;margin:14px 0 8px}
+.dek b{color:var(--red)}
+.by{color:var(--mute);font-size:14px}
+nav{border-bottom:1px solid var(--rule);background:var(--bg);z-index:5}
+@media(min-width:900px){nav{position:sticky;top:0}}
+nav .scroll{display:flex;gap:4px;padding:8px 0;white-space:nowrap}
+nav a{color:var(--ink);text-decoration:none;font-size:14px;font-weight:500;padding:8px 10px;border-radius:4px}
+nav a:hover{background:var(--panel)}
+section{padding:46px 0 30px;border-bottom:1px solid var(--rule)}
+figure{margin:20px 0}figcaption{font-size:14px;color:var(--mute);margin-top:8px;max-width:80ch}
+svg{display:block;width:100%;height:auto;color:var(--ink);font-family:Inter,system-ui,sans-serif}
+svg text{fill:currentColor}
+.bx{fill:var(--panel);stroke:var(--rule);stroke-width:1}.hl{fill:var(--panel);stroke:var(--red);stroke-width:2.2}
+.ln{stroke:currentColor;stroke-opacity:.55;stroke-width:1.4;fill:none}.lr{stroke:var(--red);stroke-width:2.2;fill:none}
+.t1{font-size:13.5px;font-weight:600}.t2{font-size:11.5px;fill-opacity:.75}
+.el{font-size:11.5px;paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round;font-weight:500}
+.hero-fig{background:var(--panel);margin:22px -20px 0;padding:18px 20px 16px}
+@media(min-width:1280px){.hero-fig{margin-inline:0;border-radius:6px}}
+.hero-fig .bx{fill:var(--bg)}.hero-fig .hl{fill:var(--bg)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+@media(max-width:860px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}}
+.x{background:var(--panel);padding:16px 18px;border-radius:6px;margin:18px 0}
+.x h4{margin:0 0 6px;font-size:15px;color:var(--red)}
+.x p:last-child,.x ul:last-child{margin-bottom:0}.x ul{margin:0;padding-left:18px}
+.card{border-top:3px solid var(--ink);padding-top:10px}.card h3{margin-top:0}
+.card .who{font-size:13px;color:var(--mute);margin-bottom:8px}
+table{border-collapse:collapse;width:100%;font-size:14.5px;margin:12px 0}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--rule)}
+th{font-weight:600;border-bottom:2px solid var(--ink);white-space:nowrap}
+.wide{min-width:860px}
+.big{font-family:"Source Serif 4",serif;font-size:40px;font-weight:700;line-height:1;color:var(--red)}
+.kf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin:18px 0 6px}
+@media(max-width:860px){.kf{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kf div{border-top:1px solid var(--rule);padding-top:10px;font-size:14px;color:var(--mute)}
+.kf div b{display:block;color:var(--ink);font-size:15px;margin-top:4px}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:20px;white-space:nowrap;border:1.5px solid currentColor}
+.p-done{color:var(--green)}.p-now{color:var(--slate)}.p-work{color:var(--amber)}.p-test{color:var(--mute)}.p-no{color:var(--red)}
+.meter{display:inline-flex;gap:3px;vertical-align:middle}.meter i{width:10px;height:10px;border-radius:2px;background:var(--rule)}.meter i.on{background:var(--red)}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.filters button{font:inherit;font-size:13.5px;font-weight:600;min-height:38px;padding:6px 12px;border-radius:4px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+.filters button[aria-pressed=true]{border-color:var(--red);color:var(--red)}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.tl{display:grid;margin:16px 0;border-left:2px solid var(--ink)}
+.tl div{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;padding:10px 0 10px 14px;position:relative}
+.tl div::before{content:"";position:absolute;left:-6px;top:17px;width:10px;height:10px;border-radius:50%;background:var(--bg);border:2px solid var(--ink)}
+.tl div.r::before{background:var(--red);border-color:var(--red)}
+.tl p{margin:0 0 6px}
+footer{padding:30px 0 60px;color:var(--mute);font-size:14px}
+footer ol{padding-left:20px;max-width:none}footer li{margin:3px 0}
+</style></head>
+<body>
+<header><div class="wrap">
+<span class="tab">x3d.ai · Evaluation</span>
+<h1>Lean for x3d: where proofs pay, and where they don't</h1>
+<p class="dek">Lean can't prove the renderer correct. What it can do is be <b>the spec in a form that a machine can check and run</b>. The event model, the field rules and the transform maths can become theorems, and the same model can run as a test oracle for the Rust code and as typed nodes in loom. A first proof of concept is already working: ten theorems about ROUTE cascades, Viewpoint binding and range-checked fields, all checked by Lean 4.34.</p>
+<p class="by">Research and proof of concept for x3d.ai · 13 December 2026 · sources at the end · proof file: <a href="../tools/PoC-X3DEvents.lean">X3DEvents.lean</a></p>
+
+<div class="kf">
+<div><span class="big">10</span><b>theorems checked</b>No <code>sorry</code>, standard axioms only, checked in under 1 s</div>
+<div><span class="big">3</span><b>of the audit's bug classes</b>now have a theorem: silent ROUTE drops, a broken bind stack, and NaN fields</div>
+<div><span class="big">~15</span><b>claims worth proving</b>Ranked below: 5 to prove now, 5 with real work, 5 to test and not prove</div>
+<div><span class="big">0</span><b>shader or wgpu proofs</b>Not recommended. No mechanized WGSL semantics exists, and Lean floats stop at the logical model</div>
+</div>
+
+<figure class="hero-fig">
+<svg viewBox="0 0 1200 380" role="img" aria-label="The flywheel: X3DUOM feeds a Lean spec; AI provers close proofs; the Lean model runs as an oracle against the Rust renderer; results flow into loom, which feeds the next spec clause.">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" fill-opacity=".6"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--red)"/></marker></defs>
+<rect class="bx" x="20" y="40" width="200" height="74" rx="6"/><text class="t1" x="36" y="68">ISO 19775-1 + X3DUOM</text><text class="t2" x="36" y="88">clauses, 265 nodes, field</text><text class="t2" x="36" y="103">types, accessType, ranges</text>
+<rect class="hl" x="300" y="40" width="230" height="74" rx="6"/><text class="t1" x="316" y="68">Lean spec (x3d-spec)</text><text class="t2" x="316" y="88">generated structures + hand-</text><text class="t2" x="316" y="103">written semantics, theorems</text>
+<rect class="bx" x="620" y="40" width="230" height="74" rx="6"/><text class="t1" x="636" y="68">AI provers</text><text class="t2" x="636" y="88">Claude, Aristotle, Leanstral,</text><text class="t2" x="636" y="103">grind / omega; kernel checks</text>
+<rect class="hl" x="300" y="220" width="230" height="74" rx="6"/><text class="t1" x="316" y="248">Lean oracle (compiled)</text><text class="t2" x="316" y="268">same model, runs on JSON</text><text class="t2" x="316" y="283">traces: cascade, binds, time</text>
+<rect class="bx" x="620" y="220" width="230" height="74" rx="6"/><text class="t1" x="636" y="248">x3d.wgpu (Rust)</text><text class="t2" x="636" y="268">spec_event_model.rs, fuzzers,</text><text class="t2" x="636" y="283">Kani harnesses, goldens</text>
+<rect class="hl" x="940" y="130" width="240" height="84" rx="6"/><text class="t1" x="956" y="158">loom knowledge graph</text><text class="t2" x="956" y="178">Clause → Theorem → Test → Golden</text><text class="t2" x="956" y="194">status: proved / tested / open</text>
+<rect class="bx" x="20" y="220" width="200" height="74" rx="6"/><text class="t1" x="36" y="248">Human review</text><text class="t2" x="36" y="268">does the statement say</text><text class="t2" x="36" y="283">what the spec means?</text>
+<path class="ln" d="M220 77H296" marker-end="url(#a)"/><text class="el" x="232" y="68">generate</text>
+<path class="ln" d="M530 70H616" marker-end="url(#a)"/><text class="el" x="540" y="62">open goals</text>
+<path class="ln" d="M620 92H534" marker-end="url(#a)"/><text class="el" x="548" y="108">proofs</text>
+<path class="lr" d="M415 114V216" marker-end="url(#ar)"/><text class="el" x="424" y="170">compile</text>
+<path class="lr" d="M530 257H616" marker-end="url(#ar)"/><text class="el" x="540" y="249">diff traces</text>
+<path class="ln" d="M850 257C900 257 910 214 936 196" marker-end="url(#a)"/><text class="el" x="880" y="250">results</text>
+<path class="ln" d="M850 77C900 77 910 130 936 152" marker-end="url(#a)"/><text class="el" x="870" y="100">proved</text>
+<path class="lr" d="M1060 214C1060 350 120 360 120 298" marker-end="url(#ar)"/><text class="el" x="560" y="350">gaps and mismatches pick the next clause to formalize</text>
+<path class="ln" d="M220 257C260 257 270 140 296 110" marker-end="url(#a)"/><text class="el" x="232" y="190">approve</text>
+</svg>
+<figcaption>The flywheel this report recommends. Red arrows are the parts that pay back fastest: a compiled Lean model diffed against the Rust event code, and loom picking the next clause from what is still open. The proof of concept covers the top-middle and bottom-middle boxes for two clauses.</figcaption>
+</figure>
+</div></header>
+
+<nav><div class="wrap scroll">
+<a href="#verdict">Verdict</a><a href="#state">State of the art</a><a href="#fit">Fit by area</a><a href="#tools">Tools</a><a href="#claims">Claims to prove</a><a href="#poc">Proof of concept</a><a href="#loom">Loom</a><a href="#plan">Plan</a><a href="#risks">Risks</a><a href="#sources">Sources</a>
+</div></nav>
+
+<main class="wrap">
+<section id="verdict">
+<h2>Verdict</h2>
+<p><b>Yes, it's worth adding, as a spec and oracle layer. It isn't worth it as a way to verify the renderer.</b> The maths world's big gains with Lean and AI came from one property: a proof the kernel accepts is right, whoever or whatever wrote it. That carries over to us only where we can write a statement that means something. In x3d that's the <em>discrete semantics</em>: events, ROUTEs, binding stacks, time, field typing, units and DEF/USE. It's also the <em>exact maths</em>: matrices, quaternions, interpolation and BRDF algebra over the reals. It doesn't carry over to wgpu, WGSL, f32 rounding on a GPU, or "does this frame look right". Those stay with goldens, the path tracer as ground truth, Tint and Naga validation, and fuzzing.</p>
+<div class="grid3">
+<div class="card"><h3>Do</h3><div class="who">high value, low cost</div><ul><li>A Lean <code>x3d-spec</code> package with the event model, binding stacks and TimeSensor, each theorem naming its clause.</li><li>Generate Lean field types from X3DUOM, so a range or accessType becomes a type.</li><li>Compile the model and diff its traces against <code>spec_event_model.rs</code>.</li><li>Put theorem status into loom.</li></ul></div>
+<div class="card"><h3>Pilot</h3><div class="who">real payoff, real work</div><ul><li>Transforms, quaternions and interpolators over ℝ with Mathlib.</li><li>Kani harnesses on the parser: no panics, total on bounded input. This is Rust tooling, not Lean.</li><li>Aeneas on one pure Rust module (the cascade), proving it refines the Lean model.</li></ul></div>
+<div class="card"><h3>Don't</h3><div class="who">hype for this project</div><ul><li>Proving WGSL shaders, the wgpu pipeline or the path tracer unbiased end to end.</li><li>Float error bounds for the whole frame.</li><li>Proving physics stability or CAD kernels. Mathlib's numerical analysis is thin: one survey counted 13 theorems.</li></ul></div>
+</div>
+<div class="x"><h4>Can we prove or hypothesize something new?</h4><p>Yes, and modestly. I found no mechanized semantics of the VRML or X3D event model in my searches. That is a gap I couldn't fill by searching, not proof that none exists. A checked model of 19775-1 4.4.8 and 7.2.2 would be a real contribution to Web3D. The most interesting claim below is <b>H3, order independence</b>. The <em>set</em> of fields that get an event in one timestamp doesn't depend on the order ROUTEs fire. The <em>values</em> can, when two ROUTEs fan into one field. Proving the first and finding a counterexample for the second turns a vague spot in the spec ("order is undefined") into a precise statement that both browser makers and the spec can cite.</p></div>
+</section>
+
+<section id="state">
+<h2>What changed, 2024 to 2026</h2>
+<div class="tl">
+<div class="r"><b>Maths</b><span><p>Every AI system with a medal-level IMO result that produced formal proofs used Lean: AlphaProof (silver, 2024), Harmonic's Aristotle (gold, 2025) and ByteDance's Seed Prover. Mathlib now has more than 2.2 million lines and 270,000 theorems. These figures come from Leo de Moura's April 2026 talk, and they are his claims.</p></span></div>
+<div class="r"><b>Rust → Lean</b><span><p>Microsoft verifies SymCrypt's Rust through Charon and Aeneas into Lean. Signal Shot (April 2026) targets the Signal protocol and its Rust code. A 2026 experience report ran Rust from Plonky3 and RISC Zero through Aeneas and Hax, closing proofs with the AI provers Aristotle and Aleph. Its main friction points were toolchain drift and extraction limits.</p></span></div>
+<div><b>GPU kernels</b><span><p>A late-2026 paper had LLMs write CUDA kernels and prove them equivalent to Float32 specs in Lean, with memory safety checked in VerCors. Opus 5 fast proved equivalence for all 30 problems and passed both checks on 22. It works only for a restricted CUDA fragment, with transcendental functions left opaque and the translation trusted. This is the closest prior art to "Lean for shaders", and it shows how narrow that still is.</p></span></div>
+<div><b>Floats</b><span><p>FloatLib (2026) gives Lean an IEEE model with proved half-ulp rounding and the Sterbenz lemma, and bridges to Lean's logical <code>Float32</code>. Native FPU instructions are not verified. A companion paper on AI-written numerical kernels found that every top kernel in a GPU QR contest passed its tests and then failed on new inputs. Its conclusion is to check kernels against proved bounds, not test sets.</p></span></div>
+<div><b>Rust tools</b><span><p>The Rust standard library contest combines Kani, ESBMC, VeriFast and Flux in CI. Kani's Autoharness generated 16,748 harnesses, and 989 functions are verified against full contracts. That work used no AI. On the other side, Verus has AI proof generation (AutoVerus, VeruSAGE).</p></span></div>
+<div><b>Physics</b><span><p>PhysLean and PhysProver formalize textbook physics in Lean. That covers statements about laws, not rigid-body integrators.</p></span></div>
+</div>
+<p>The honest summary: AI has made <em>writing proofs</em> cheap where the library and the statement exist. It hasn't made <em>writing the right statement</em> cheap. De Moura's talk puts it the same way: humans still have to confirm that the formal statement says what they meant. For x3d, the statements are the 19775-1 clauses the audit already turned into tests, so we start with the hard part half done.</p>
+</section>
+
+<section id="fit">
+<h2>Fit, area by area</h2>
+<div class="scroll"><table class="wide">
+<thead><tr><th>Area</th><th>Fit</th><th>What Lean can actually give</th><th>Better tool for the rest</th></tr></thead>
+<tbody>
+<tr><td><b>X3D event model</b> (ROUTEs, cascade, eventsProcessed)</td><td><span class="meter"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span></td><td>Termination, no silent drops, fan-in nondeterminism, loop rules. Discrete and finite, so Lean's core and <code>grind</code> handle it. Done in the proof of concept.</td><td>Differential tests against the Lean oracle</td></tr>
+<tr><td><b>Binding stacks</b> (Viewpoint, NavigationInfo, Background, Fog)</td><td><span class="meter"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span></td><td>One generic stack proved once covers all four. That matters because the other three stacks are the audit's next batch.</td><td>—</td></tr>
+<tr><td><b>Field schema</b> (X3DUOM types, accessType, ranges)</td><td><span class="meter"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></td><td>Generated structures in which a range is a proof obligation. ROUTE type compatibility becomes a decidable relation, with the "near pair" coercions proved to be well-behaved.</td><td>The Rust loader keeps its runtime checks</td></tr>
+<tr><td><b>Time</b> (TimeSensor, interpolators, followers)</td><td><span class="meter"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></td><td>Over ℚ or ℝ: fraction stays in [0,1], elapsed time excludes paused time, piecewise-linear interpolation is continuous, and SLERP takes the shortest arc.</td><td>Float property tests</td></tr>
+<tr><td><b>Transform hierarchy, UNIT, LOD</b></td><td><span class="meter"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></td><td>Mathlib matrices: 19775-1's T·C·R·SR·S·−SR·−C equals the code's matrix, the normal matrix is the inverse transpose, units compose across Inlines, and the LOD range scales with a uniform world scale (a bug the second pass fixed).</td><td>—</td></tr>
+<tr><td><b>BRDF / materials</b></td><td><span class="meter"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span></td><td>Reciprocity and non-negativity are algebra, so they're provable. Energy conservation (∫f·cos ≤ 1) is provable for Lambert and very hard for GGX with Smith.</td><td>White-furnace tests with the path tracer</td></tr>
+<tr><td><b>Geometry</b> (ear clipping, NURBS, CAD)</td><td><span class="meter"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span></td><td>Combinatorial facts are easy, such as n−2 triangles from n vertices. Coverage and orientation proofs for polygons are a research project. Verified CAD kernels don't exist.</td><td>Property tests, fuzzing</td></tr>
+<tr><td><b>Path tracer, physics, sound</b></td><td><span class="meter"><i class="on"></i><i></i><i></i><i></i><i></i></span></td><td>In principle: estimator unbiasedness (Mathlib probability) and DIS dead-reckoning closed forms. In practice it costs a lot and protects little.</td><td>Ground-truth comparisons, conservation tests</td></tr>
+<tr><td><b>WGSL / wgpu / Vulkan</b></td><td><span class="meter"><i class="on"></i><i></i><i></i><i></i><i></i></span></td><td>No mechanized WGSL semantics exists, and GPU float behaviour varies by backend. The CUDA paper shows what it takes for a tiny fragment.</td><td>Naga, Tint, validation layers, lavapipe goldens</td></tr>
+<tr><td><b>Parser</b> (XML, ClassicVRML, JSON)</td><td><span class="meter"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span></td><td>A round trip, parse(print(v)) = v, for the SF and MF types in a Lean model.</td><td>Kani for no-panic and bounds; the existing fuzzer</td></tr>
+<tr><td><b>blender_io, x3d_mcp (TypeScript, Python)</b></td><td><span class="meter"><i class="on"></i><i></i><i></i><i></i><i></i></span></td><td>Nothing direct. They benefit through the generated schema: one source of truth that emits Lean, Rust and TypeScript types.</td><td>Schema-generated validators</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="tools">
+<h2>Lean and the alternatives</h2>
+<div class="scroll"><table class="wide">
+<thead><tr><th>Tool</th><th>What it is</th><th>Where it fits in x3d</th><th>AI support</th></tr></thead>
+<tbody>
+<tr><td><b>Lean 4 + Mathlib</b></td><td>A dependently typed prover that is also a compiled language</td><td>The spec, the oracle and the exact maths. It's the only option on this list that is at once a prover, a fast executable and the target of most AI provers.</td><td>The strongest: Aristotle, Seed Prover, Leanstral, DeepSeek-Prover, LeanDojo-v2, Claude</td></tr>
+<tr><td><b>Aeneas + Charon</b></td><td>Translates safe Rust into pure Lean</td><td>Later: prove that the Rust cascade refines the Lean model. Weak on traits, closures and interior mutability, so it needs a pure core module.</td><td>Through Lean</td></tr>
+<tr><td><b>Kani</b></td><td>A bounded model checker for Rust (CBMC)</td><td>Now: the parser, number parsing, index maths and unsafe blocks. It has no proof language to learn.</td><td>Autoharness, not AI</td></tr>
+<tr><td><b>Verus</b></td><td>SMT-backed verification for Rust, with ghost code</td><td>Small invariant-heavy structures such as the bind stack or the DEF table, in place in Rust. It competes with Aeneas.</td><td>AutoVerus, VeruSAGE</td></tr>
+<tr><td><b>Creusot / Flux</b></td><td>Deductive verification and refinement types for Rust</td><td>Flux suits index and length invariants on buffers. Both are optional.</td><td>Limited</td></tr>
+<tr><td><b>Rocq (Coq) + Flocq</b></td><td>A mature prover with the reference float library</td><td>Only if float error proofs became central, which this report argues against. Splitting provers isn't worth it.</td><td>Smaller than Lean's</td></tr>
+<tr><td><b>Isabelle/HOL</b></td><td>A classical prover with strong automation (Sledgehammer)</td><td>A good tool, but it brings no advantage here and the AI ecosystem has moved to Lean.</td><td>Moderate</td></tr>
+</tbody></table></div>
+<p><b>The recommendation:</b> Lean for the spec and the maths, and Kani for the Rust parser, which is cheap and complements the fuzzer. Aeneas comes later for one module. Skip Rocq and Isabelle.</p>
+</section>
+
+<section id="claims">
+<h2>Claims and hypotheses, ranked</h2>
+<p>Each claim names the clause or audit finding it would protect. "Proved" means checked in the proof of concept. "Test" means it's worth stating formally but is cheaper to check by property tests.</p>
+<div class="filters" role="group" aria-label="Filter claims">
+<button aria-pressed="true" data-f="all">All</button><button aria-pressed="false" data-f="done">Proved</button><button aria-pressed="false" data-f="now">Prove now</button><button aria-pressed="false" data-f="work">With work</button><button aria-pressed="false" data-f="test">Test, don't prove</button>
+</div>
+<div class="scroll"><table class="wide" id="claims-t">
+<thead><tr><th>#</th><th>Claim</th><th>Protects</th><th>Status</th></tr></thead>
+<tbody>
+<tr data-t="done"><td>H1</td><td><b>The cascade terminates within its budget.</b> One timestamp fires at most one event per ROUTE, even when ROUTEs form cycles, and fired plus unfired accounts for every ROUTE.</td><td>4.4.8.3 loops; audit "each ROUTE once per timestamp"</td><td><span class="pill p-done">proved</span></td></tr>
+<tr data-t="done"><td>H2</td><td><b>No silent drops.</b> When the cascade stops, no unfired ROUTE has an event waiting at its source.</td><td>Audit: ROUTEs accepted, counted, events dropped</td><td><span class="pill p-done">proved</span></td></tr>
+<tr data-t="now"><td>H3</td><td><b>Order independence.</b> The set of fields that get an event doesn't depend on firing order, but the values can when ROUTEs fan in. To prove: the reached set is the reachability closure, plus a counterexample for values.</td><td>A spec ambiguity; interop with X_ITE and others</td><td><span class="pill p-now">prove now</span></td></tr>
+<tr data-t="done"><td>H4</td><td><b>Binding stack invariants.</b> No duplicates under any bind sequence, the bound node is on top after set_bind TRUE, a rebind changes nothing (so no spurious isBound), and unbinding a non-top node keeps the top.</td><td>7.2.2; audit: set_bind did nothing</td><td><span class="pill p-done">proved</span></td></tr>
+<tr data-t="now"><td>H5</td><td><b>One stack, four nodes.</b> Make the stack generic over any bindable type and get NavigationInfo, Background and Fog for free.</td><td>The audit's next batch</td><td><span class="pill p-now">prove now</span></td></tr>
+<tr data-t="now"><td>H6</td><td><b>TimeSensor.</b> fraction_changed is in [0,1], elapsedTime excludes paused intervals, and a one-shot cycle cut short by stopTime never emits 1.</td><td>8.2.4, 8.4.1 (the audit fix)</td><td><span class="pill p-now">prove now</span></td></tr>
+<tr data-t="now"><td>H7</td><td><b>ROUTE typing.</b> The compatibility relation generated from X3DUOM is decidable, exact pairs are reflexive, and every "near" coercion is a total function.</td><td>Second pass: ROUTE type checks</td><td><span class="pill p-now">prove now</span></td></tr>
+<tr data-t="done"><td>H8</td><td><b>Range-typed fields.</b> A parsed value outside the X3DUOM range, NaN included, can't become a constrained field value.</td><td>Second pass: NaN through number parsing</td><td><span class="pill p-done">sketched</span></td></tr>
+<tr data-t="work"><td>H9</td><td><b>The transform matrix.</b> The 19775-1 10.4.4 composition equals the renderer's matrix, and the normal matrix (inverse transpose) keeps normals perpendicular. Over ℝ with Mathlib.</td><td>The transform hierarchy</td><td><span class="pill p-work">with work</span></td></tr>
+<tr data-t="work"><td>H10</td><td><b>Units and LOD.</b> UNIT scale factors compose across nested Inlines, and LOD switch distances are invariant under a uniform world scale.</td><td>Second pass: UNIT and LOD fixes</td><td><span class="pill p-work">with work</span></td></tr>
+<tr data-t="work"><td>H11</td><td><b>Interpolation.</b> Piecewise-linear keyed interpolation is continuous and hits keyValue at the keys, and OrientationInterpolator's SLERP takes the shorter arc.</td><td>19.3.1, the set_key fixes</td><td><span class="pill p-work">with work</span></td></tr>
+<tr data-t="work"><td>H12</td><td><b>BRDF algebra.</b> The GGX + Smith + Schlick specular is reciprocal and non-negative, and Lambert's energy is exactly 1 at albedo 1.</td><td>KHR materials, truth mode</td><td><span class="pill p-work">with work</span></td></tr>
+<tr data-t="work"><td>H13</td><td><b>The cascade implementation refines the model.</b> Aeneas extracts the Rust cascade, and we prove it equals <code>cascade</code>.</td><td>Closes the gap between model and code</td><td><span class="pill p-work">with work</span></td></tr>
+<tr data-t="test"><td>H14</td><td>GGX energy conservation, path tracer unbiasedness, and ear clipping covering the polygon.</td><td>Truth mode, concave polygons</td><td><span class="pill p-test">test</span></td></tr>
+<tr data-t="test"><td>H15</td><td>The DIS dead-reckoning error stays bounded and the physics integrator conserves energy.</td><td>DIS port, physics</td><td><span class="pill p-test">test</span></td></tr>
+</tbody></table></div>
+</section>
+
+<section id="poc">
+<h2>The proof of concept</h2>
+<p><a href="../tools/PoC-X3DEvents.lean">X3DEvents.lean</a> is about 150 lines of Lean core with no Mathlib, checked with Lean 4.34.0 in under a second. <code>#print axioms</code> shows only <code>propext</code>, <code>Classical.choice</code> and <code>Quot.sound</code>, Lean's three standard axioms, and the file contains no <code>sorry</code>. The model is small on purpose. It's the shape each clause would take in <code>x3d-spec</code>.</p>
+<div class="grid2">
+<div>
+<h3>The cascade is a program</h3>
+<pre><code><span class="k">def</span> cascade (remaining : List Route) (events : List Nat)
+    (fired : List Route) : Cascade :=
+  <span class="k">match</span> h : remaining.find? (fun r => events.contains r.src) <span class="k">with</span>
+  | none   => ⟨fired.reverse, remaining, events⟩
+  | some r => cascade (remaining.erase r) (r.dst :: events) (r :: fired)
+<span class="k">termination_by</span> remaining.length</code></pre>
+<p>A ROUTE fires when its source holds an event, and it leaves <code>remaining</code> once it fires. Lean only accepts the definition once it has proved the definition terminates. So "loops end" isn't a test result here. It holds by construction.</p>
+</div>
+<div>
+<h3>The theorems are about the program</h3>
+<pre><code><span class="k">theorem</span> fired_le_routes routes ev :
+  (cascade routes ev []).fired.length ≤ routes.length
+
+<span class="k">theorem</span> quiescent rem ev f :
+  ∀ r ∈ (cascade rem ev f).remaining,
+    (cascade rem ev f).events.contains r.src = false
+
+<span class="k">theorem</span> bindTrue_idem (hb : bound s = some n) :
+  bindTrue s n = s</code></pre>
+<p>The proofs are 2 to 6 lines each, using <code>fun_induction</code>, <code>simp</code> and <code>omega</code>. An AI prover would write these routinely. The hard part was choosing the model.</p>
+</div>
+</div>
+<div class="x"><h4>The same file runs</h4><pre><code>#eval (cascade loopScene [0] []).fired.length   <span class="c">-- 4: each ROUTE in the cycle fires once, then stops</span>
+#eval ((Unit01.parse? (0.0/0.0)).map (·.val))   <span class="c">-- none: a NaN transparency is refused</span></code></pre>
+<p>That's the oracle half of the flywheel. Compiled with <code>lake build</code>, the model reads a scene's ROUTE list and initial events as JSON and prints the cascade. A Rust test feeds the same input to <code>x3d-scene</code> and compares the results.</p></div>
+<div class="x"><h4>What it does not show</h4><ul><li>It proves the <em>model</em> right, not the Rust code. Connecting the two takes differential tests (cheap) or Aeneas (H13, expensive).</li><li>Field ids are numbers, and values aren't modelled yet, so H3's value nondeterminism needs a richer model.</li><li>The float range check relies on Lean's logical <code>Float</code>. It's sound for the model and says nothing about f32 on the GPU.</li></ul></div>
+</section>
+
+<section id="loom">
+<h2>How it feeds loom</h2>
+<p>Lean makes good graph data, because every theorem is a named object with exact dependencies. A small Lean script (a <code>lake exe</code> that walks the environment) can export one JSON record per declaration: its name, its docstring, the clause it cites, the declarations it uses, its axioms and whether it contains <code>sorry</code>.</p>
+<div class="scroll"><table class="wide">
+<thead><tr><th>Node</th><th>Comes from</th><th>Edges</th></tr></thead>
+<tbody>
+<tr><td><b>SpecClause</b></td><td>19775-1, 19776 (e.g. 4.4.8.3)</td><td>formalized_by → Theorem; tested_by → Test</td></tr>
+<tr><td><b>Node / Field / Constraint</b></td><td>X3DUOM (265 nodes)</td><td>typed_as → Lean structure; checked_by → loader rule</td></tr>
+<tr><td><b>Theorem</b></td><td>Lean export: proved, sorry or hypothesis</td><td>uses → Theorem; protects → Finding</td></tr>
+<tr><td><b>Test / Golden</b></td><td>x3d.wgpu test suites, goldens</td><td>oracle_diff → Theorem; covers → Field</td></tr>
+<tr><td><b>Finding</b></td><td>audits (27 + second pass)</td><td>fixed_by → commit; guarded_by → Theorem or Test</td></tr>
+</tbody></table></div>
+<p>The question loom can answer then is: "which clauses of 19775-1 have a proved model, which have only tests, and which have neither?" That list drives the flywheel. The proved ones feed the oracle, the open ones become goals for the AI prover, and a mismatch becomes a finding.</p>
+</section>
+
+<section id="plan">
+<h2>Phased plan</h2>
+<div class="tl">
+<div class="r"><b>Phase 0<br>done</b><span><p><b>Proof of concept.</b> The cascade, the bind stack and a range-typed field: 10 theorems in Lean 4.34.</p></span></div>
+<div><b>Phase 1<br>1–2 weeks</b><span><p><b><code>x3d-spec</code> package in the repo.</b> Pin a Lean toolchain and add a CI job. Write an X3DUOM → Lean generator for field types, accessType and ranges. Prove H3, H5, H6 and H7. Build a <code>lake exe x3d-oracle</code> that reads trace JSON, and a Rust test that diffs <code>spec_event_model.rs</code> scenes against it.</p><p>Kani harnesses for number parsing and the MFString escapes run in parallel.</p></span></div>
+<div><b>Phase 2<br>2–4 weeks</b><span><p><b>Maths with Mathlib, plus the AI loop.</b> H9 to H12. Open goals are left as <code>sorry</code> for Claude or Aristotle to close, and a person reviews every <em>statement</em> before it counts. Export theorem status to loom.</p></span></div>
+<div><b>Phase 3<br>4–8 weeks</b><span><p><b>Refinement.</b> Factor the Rust cascade into a pure module, extract it with Charon and Aeneas, and prove H13. If Aeneas balks, try Verus on that module instead.</p></span></div>
+<div><b>Phase 4<br>open</b><span><p><b>Publish.</b> "A mechanized X3D event semantics" as a Web3D contribution, with the H3 fan-in result. The same model could test X_ITE or other browsers through their traces.</p></span></div>
+</div>
+</section>
+
+<section id="risks">
+<h2>Costs and risks</h2>
+<ul>
+<li><b>Wrong statements.</b> A proof of the wrong claim is worse than no proof, because it looks like assurance. Statements need human review that cites the clause. This is the main cost.</li>
+<li><b>Model drift.</b> The Lean model and the Rust code can drift apart. The oracle diff in CI is what keeps them in step, so it's part of Phase 1, not an extra.</li>
+<li><b>Toolchain.</b> Lean releases monthly, and Mathlib follows. Pin both. In this environment <code>release.lean-lang.org</code> was blocked but the GitHub release tarball worked. The Mathlib cache needs its own host, so check it before Phase 2.</li>
+<li><b>Floats.</b> Real-valued proofs say nothing about f32 rounding. Keep float behaviour on the testing side, with the path tracer as truth.</li>
+<li><b>Aeneas limits.</b> It needs safe, mostly first-order Rust. The scene graph's shared state won't extract as it is.</li>
+<li><b>Attention.</b> Each phase is cheap alone. The risk is a parallel proof effort that slows the renderer roadmap. Phase 1 is sized so that its output is tests the audit work wanted anyway.</li>
+</ul>
+</section>
+</main>
+
+<footer id="sources"><div class="wrap">
+<h3>Sources</h3>
+<ol>
+<li>Leo de Moura, Lean at the Paris Lean meetup, April 2026: <a href="https://leodemoura.github.io/static/paris2026/">leodemoura.github.io/static/paris2026</a></li>
+<li>A Rust-to-Lean verification pipeline with AI provers: an experience report: <a href="https://arxiv.org/abs/2605.30106">arXiv 2605.30106</a></li>
+<li>Proving LLM-generated GPU kernels correct and safe: floating-point verification in Lean and VerCors: <a href="https://arxiv.org/pdf/2610.24548">arXiv 2610.24548</a></li>
+<li>FloatLib: verified floating-point arithmetic and numerical computation in Lean: <a href="https://arxiv.org/pdf/2609.19352">arXiv 2609.19352</a></li>
+<li>Trustworthy numerical software in the age of AI: what would Turing do?: <a href="https://arxiv.org/pdf/2611.21570">arXiv 2611.21570</a></li>
+<li>Microsoft Research, verifying Rust cryptography in SymCrypt: <a href="https://microsoft.com/en-us/research/blog/verifying-rust-cryptography-in-symcrypt-from-standards-to-code">microsoft.com</a>; Aeneas: <a href="https://github.com/AeneasVerif/aeneas">github.com/AeneasVerif/aeneas</a>, <a href="https://lean-lang.org/use-cases/aeneas">lean-lang.org/use-cases/aeneas</a></li>
+<li>Rust Foundation, how the standard library verification contest scaled: <a href="https://rustfoundation.org/?p=120341">rustfoundation.org</a>; <a href="https://github.com/model-checking/verify-rust-std">verify-rust-std</a></li>
+<li>AutoVerus: <a href="https://arxiv.org/html/2409.13082v3">arXiv 2409.13082</a>; VeruSAGE: <a href="https://www.microsoft.com/en-us/research/publication/verusage-a-study-of-agent-based-verification-for-rust-systems/">Microsoft Research</a></li>
+<li>Aristotle API case study: <a href="https://arxiv.org/pdf/2605.20120">arXiv 2605.20120</a>; LeanDojo-v2: <a href="https://arxiv.org/pdf/2611.09048">arXiv 2611.09048</a></li>
+<li>PhysProver: <a href="https://arxiv.org/abs/2601.15737v1">arXiv 2601.15737</a>; Lean4Physics: <a href="https://arxiv.org/html/2510.26094v1">arXiv 2510.26094</a></li>
+<li>Formalised Mandelbrot renders in Lean (verified interval arithmetic): <a href="https://reservoir.lean-lang.org/@girving/render">reservoir.lean-lang.org/@girving/render</a></li>
+<li>X3D Unified Object Model: <a href="https://www.web3d.org/specifications/X3DUOM.html">web3d.org/specifications/X3DUOM.html</a></li>
+<li>Project context: the x3d.wgpu event-model audit and the second-pass PR descriptions (audit/ and second-pass/ in x3d-wgpu-patches)</li>
+</ol>
+<p>Proof of concept: <a href="../tools/PoC-X3DEvents.lean">X3DEvents.lean</a>, checked with Lean 4.34.0 (x86_64 Linux, the GitHub release build).</p>
+</div></footer>
+<script>
+document.querySelectorAll('.filters button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.filters button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  const f=b.dataset.f;
+  document.querySelectorAll('#claims-t tbody tr').forEach(r=>r.hidden=!(f==='all'||r.dataset.t===f));
+}));
+</script>
+</body></html>
