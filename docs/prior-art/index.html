@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prior art: formal methods in 3D · x3d.lean</title>
+<meta name="description" content="Formal methods across all 3D graphics and visualization work, in 11 fields, with a gap analysis.">
+<meta property="og:title" content="Prior art: formal methods in 3D · x3d.lean">
+<meta property="og:description" content="Formal methods across all 3D graphics and visualization work, in 11 fields, with a gap analysis.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='3' y='3' width='10' height='10' transform='rotate(45 8 8)' fill='%23ffe600' stroke='%23111' stroke-width='1.6'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<nav class="site band" aria-label="Site"><div class="wrap">
+<a class="brand" href="../"><i aria-hidden="true"></i>x3d.lean</a>
+<a class="n" href="../">Overview</a>
+<a class="n" href="../lab/">Proof lab</a>
+<a class="n" href="../mcp/">MCP demo</a>
+<a class="n" href="../theorems/">Theorems</a>
+<a class="n" href="../#findings">Findings</a>
+<a class="n" href="../prior-art/" aria-current=page>Prior art</a>
+<a class="n" href="../paper/">Paper</a>
+<a class="n" href="../evaluation.html">Evaluation</a>
+<a class="n gh" href="https://github.com/hagopjay/x3d.lean">GitHub</a>
+</div></nav>
+<main class="band"><div class="wrap narrow prose"><h1>Prior art: formal methods in 3D graphics and visualization</h1>
+<p>December 2026</p>
+<h2>Summary</h2>
+<p>Formal methods have reached most of the layers a 3D system stands on: exact geometry, GPU memory models, shader type systems, hybrid physics, and CAD mesh operations, some of it already in Lean 4. Scene standards are checked only for syntax and schema, by Schematron, X3DUOM, glTF-Validator and the buildingSMART service. The run-time behaviour of a 3D scene (events, routes, binding, time) has no machine-checked semantics that I could find, for X3D, VRML, glTF interactivity or USD. The method itself is not new: AWS's Cedar used a Lean model plus differential testing to find 25 bugs, and that is the precedent to cite. What x3d.ai would add is applying it to a 3D standard that several browsers implement, and carrying one model across authoring, rendering, BIM and physics. The sections below give each field's work, its technique, what it proved, and what it means for x3d.ai, ending with a gap analysis.</p>
+<h2>3D scene standards and runtimes</h2>
+<p>Every 3D scene standard is checked by schemas, rule sets and test assets. None has a machine-checked model of its run-time behaviour. The nearest method match is outside 3D: a formal model of DOM events, used as an oracle against web browsers.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Work</th>
+<th>Standard</th>
+<th>Technique</th>
+<th>What it checks</th>
+<th>Formal proof?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://nist.gov/itl/ssd/information-systems-group/interactive-conformance-testing-vrml">NIST VRML Test System</a> (late 1990s)</td>
+<td>VRML97</td>
+<td>Flex/Bison reference parser plus a suite of test worlds, judged by people from GIF and MPEG captures</td>
+<td>Syntax, DEF/USE names, ROUTE type matching in the parser; behaviour by eye</td>
+<td>No. The authors say passing every test does not prove conformance</td>
+</tr>
+<tr>
+<td><a href="https://www.web3d.org/x3d/tools/schematron/X3dSchematron.html">X3D Schematron</a> and the X3D Validator (Web3D, Brutzman et al.)</td>
+<td>X3D</td>
+<td>XPath rules run over the XML encoding</td>
+<td>Static consistency, such as DEF before USE, interpolator key and keyValue lengths, index bounds</td>
+<td>No. Static file checks, no run-time semantics</td>
+</tr>
+<tr>
+<td>X3D Unified Object Model (X3DUOM) and DTD/XML Schema</td>
+<td>X3D</td>
+<td>Machine-readable node and field catalogue</td>
+<td>Structure and field types, used to generate x3d.py, X3DJSAIL and similar</td>
+<td>No. It is the data our Lean tables are generated from</td>
+</tr>
+<tr>
+<td><a href="https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html">glTF-Validator</a> and JSON Schema (Khronos)</td>
+<td>glTF 2.0</td>
+<td>Schema plus hand-written semantic checks</td>
+<td>Accessor bounds, buffer views, structural validity</td>
+<td>No</td>
+</tr>
+<tr>
+<td><a href="https://www.khronos.org/news/press/gltf-interactivity-extension-submitted-for-ratification">KHR_interactivity</a>, submitted for ratification 16 July 2026</td>
+<td>glTF 2.0</td>
+<td>Behaviour graphs of event, flow and data nodes; sample and test assets</td>
+<td>Conformance by test assets. The release says graphs can be constrained to prevent infinite loops</td>
+<td>No formal semantics published</td>
+</tr>
+<tr>
+<td><a href="https://aousd.org/blog/deep-dive-aousd-core-specification-approach-and-roadmap/">AOUSD Core Specification</a> for OpenUSD (roadmap Dec 2023; <a href="https://digitalproduction.com/2026/01/05/aousd-releases-openusd-core-specification-1-0/">Core Spec 1.0</a> announced January 2026)</td>
+<td>OpenUSD</td>
+<td>Normative prose for composition and LIVRPS strength order, with Pixar's PcpMuseum test cases as reference behaviour</td>
+<td>Composition, USDA/USDC/USDZ formats and value resolution, against conformance criteria and reference tests</td>
+<td>No. The plan names a possible literate reference implementation, not proofs</td>
+</tr>
+<tr>
+<td><a href="https://www.khronos.org/developers/linkto/ai-powered-standards-sigg26-slides">Khronos AI-powered standards</a> (SIGGRAPH 2026)</td>
+<td>glTF and other Khronos specs</td>
+<td>Stable IDs for each MUST/SHALL, IF/THEN predicates, AI-generated conformance tests run across vendors</td>
+<td>Coverage of normative text by tests</td>
+<td>No. Machine-verifiable means testable here, not proved</td>
+</tr>
+<tr>
+<td><a href="https://cs.brown.edu/people/sk/Publications/Papers/Published/lckqk-model-reason-dom-events/">Lerner et al., Modeling and Reasoning about DOM Events</a>, USENIX WebApps 2012</td>
+<td>W3C DOM (not 3D)</td>
+<td>Executable formal model of event dispatch, used as an oracle</td>
+<td>Real browsers; it found real errors</td>
+<td>Executable model, tested, not proved in a theorem prover</td>
+</tr>
+</tbody>
+</table></div>
+<p>What stands out for x3d.ai: the DOM events paper is the closest method precedent. It is a formal event model used as a referee between browsers. Applying that idea to a 3D event model, with Lean proofs on top, has no precedent I could find.</p>
+<h2>GPU APIs, memory models and shaders</h2>
+<p>This is the most mature formal-methods area in 3D. Concurrency on the GPU has formal models and verifiers. Shader compilers are mostly tested by fuzzing, not proved.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Work</th>
+<th>Target</th>
+<th>Technique</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://www.khronos.org/news/permalink/vulkan-has-just-become-the-worlds-first-graphics-api-with-a-formal-memory-model.-so-what-is-a-memory-model-and-why-should-i-care">Vulkan Memory Model</a> (Khronos, Sept 2018)</td>
+<td>Vulkan, SPIR-V, GLSL</td>
+<td>Axiomatic memory model with an <a href="https://github.com/raphlinus/Vulkan-MemoryModel">Alloy description</a> (<code>spirv.als</code>), litmus tests translated to Alloy, plus conformance tests</td>
+<td>Khronos called it the first graphics API with a formal memory model. It is bounded model checking of litmus tests, not proofs about drivers</td>
+</tr>
+<tr>
+<td><a href="https://multicore.doc.ic.ac.uk/publications/oopsla-12.html">GPUVerify</a> (Imperial and Microsoft Research, <a href="https://www.doc.ic.ac.uk/~afd/papers/2012/OOPSLA.pdf">OOPSLA 2012</a>)</td>
+<td>OpenCL and CUDA kernels</td>
+<td>Synchronous delayed-visibility semantics; reduces kernels to a sequential program checked with Boogie; infers loop invariants</td>
+<td>Proves race freedom and barrier-divergence freedom; evaluated on 163 kernels</td>
+</tr>
+<tr>
+<td><a href="https://multicore.doc.ic.ac.uk/publications/oopsla-17.html">GraphicsFuzz / GLFuzz</a> (<a href="https://www.doc.ic.ac.uk/~afd/papers/2017/OOPSLA.pdf">OOPSLA 2017</a>)</td>
+<td>GLSL shader compilers in 17 GPU and driver configurations</td>
+<td>Metamorphic testing: semantics-preserving shader transformations, then compare renders</td>
+<td>More than 60 distinct bugs, including a WebGL leak that could read other tabs</td>
+</tr>
+<tr>
+<td><a href="https://users.soe.ucsc.edu/~tsorensen/publication/asplos23/">MC Mutants</a> (Levine, Sorensen et al., ASPLOS 2023)</td>
+<td>WebGPU memory model</td>
+<td>Mutation testing of litmus-test environments, run on four GPUs</td>
+<td>About 1,000× faster testing; two WebGPU bugs, one spec change; adopted by the WebGPU conformance suite</td>
+</tr>
+<tr>
+<td><a href="https://webkit.org/blog/8482/web-high-level-shading-language/">WHLSL</a> (Apple WebKit, Nov 2018)</td>
+<td>Proposed WebGPU shading language</td>
+<td>Specification written in Ott, plus a reference interpreter</td>
+<td>Claimed memory safety (bounds checks, zero init, no recursion). Superseded by WGSL; no mechanized proofs published</td>
+</tr>
+<tr>
+<td><a href="https://ar5iv.labs.arxiv.org/html/2409.01824">DarthShader</a> (CISPA, CCS 2024)</td>
+<td>WGSL translators: Tint, Naga, wgslc, DXC</td>
+<td>IR- and AST-level fuzzing</td>
+<td>39 bugs, 15 CVEs</td>
+</tr>
+<tr>
+<td><a href="https://arxiv.org/pdf/2609.25520">LANTERN</a> (NJIT, 2026)</td>
+<td>WebGPU in Chromium</td>
+<td>Mutates the official conformance suite with rules from WebIDL and from spec prose (via GPT-5, checked by hand)</td>
+<td>Seven crashes, three reported; no formal semantics</td>
+</tr>
+<tr>
+<td><a href="https://dl.acm.org/doi/10.1145/3299771.3299798">Formalizing GPU ISA in Coq</a> (ACM, 2019)</td>
+<td>A GPU instruction set</td>
+<td>Coq</td>
+<td>Found in search; the page would not open, so scope is unchecked</td>
+</tr>
+</tbody>
+</table></div>
+<p>What stands out for x3d.ai: the GPU work stops at memory and races. Nobody proves what a scene means: what an event cascade does, which camera is bound, where a transformed point lands. That is the layer above the GPU, and it is where the X3D work sits. The Vulkan model also shows a standards body accepting a formal model as part of a spec.</p>
+<h2>Graphics programming languages and type systems</h2>
+<p>Graphics languages catch whole classes of geometry bugs with types and verified rewrites, at compile time. None of them states what a scene does at run time.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Work</th>
+<th>Technique</th>
+<th>What it guarantees</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://www.cs.cornell.edu/~asampson/blog/gator.html">Gator: geometry types</a> (Geisler, Sampson et al., <a href="https://www.cs.cornell.edu/%7Edgeisler/oopsla2020.pdf">OOPSLA 2020</a>)</td>
+<td>Types of the form <code>scheme&lt;frame&gt;.object</code>, such as <code>cart3&lt;world&gt;.point</code>, compiled to GLSL</td>
+<td>Rejects mixing model and world space, Cartesian and homogeneous coordinates, or translating a direction as if it were a point</td>
+</tr>
+<tr>
+<td><a href="https://2020.splashcon.org/details/splash-2020-oopsla/42/Verifying-and-Improving-Halide-s-Term-Rewriting-System-with-Program-Synthesis">Halide term rewriting</a> (Newcomb et al., OOPSLA 2020)</td>
+<td>Formal proofs of the image compiler's rewrite rules, plus rule synthesis</td>
+<td>Found and fixed 4 wrong rules and 8 that could loop forever</td>
+</tr>
+<tr>
+<td><a href="https://webkit.org/blog/8482/web-high-level-shading-language/">WHLSL</a> (2018)</td>
+<td>Ott specification, reference interpreter</td>
+<td>Memory safety by design (listed under GPU)</td>
+</tr>
+</tbody>
+</table></div>
+<p>What stands out for x3d.ai: Gator is the closest match to the Transform and quaternion proofs. It checks frames by type; the Lean work proves the Transform algebra itself. The two combine: Lean proves the formulas, and geometry types stop code from mixing frames when it calls them.</p>
+<h2>Computational geometry and topology in proof assistants</h2>
+<p>This area is deep and old. 3D geometry has been machine-checked at the scale of the Kepler conjecture. It is mathematics and algorithms, though, never a 3D standard or a renderer.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Work</th>
+<th>Prover</th>
+<th>What was proved</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://ar5iv.arxiv.org/html/1501.02155">Flyspeck: formal proof of the Kepler conjecture</a> (Hales et al., 2003–2014, Forum of Mathematics Pi 2017)</td>
+<td>HOL Light, Isabelle/HOL; main statement rechecked in HOL Zero</td>
+<td>No packing of equal balls in 3D is denser than face-centred cubic. About 1,000 nonlinear inequalities, tame-graph enumeration and linear programs; one part takes about 5,000 CPU hours</td>
+</tr>
+<tr>
+<td><a href="https://rocq-prover.org/p/rocq-robust-geometric-predicates/latest">Robust geometric predicates</a> (NetTopologySuite.Proofs, Aug 2026)</td>
+<td>Rocq with Flocq</td>
+<td>Shewchuk-style <code>orient2d</code> on IEEE doubles gives the exact sign of the real determinant; adaptive filter; segment intersection. It also gives counterexamples to Shewchuk's Theorem 13 as stated. 2D only</td>
+</tr>
+<tr>
+<td><a href="https://guillaume.melquiond.fr/doc/07-tia.pdf">Formally certified floating-point filters</a> (Melquiond and Pion, 2007)</td>
+<td>Coq with Gappa</td>
+<td>Error bounds for filters in geometric predicates (record seen; full text not opened)</td>
+</tr>
+<tr>
+<td><a href="https://dblp.uni-trier.de/rec/journals/comgeo/BrunDM12.html">Convex hull with hypermaps</a> (Brun, Dufourd, Magaud, Computational Geometry 2012)</td>
+<td>Coq</td>
+<td>An incremental convex hull algorithm over a combinatorial map (record seen)</td>
+</tr>
+<tr>
+<td><a href="https://www.cs.utexas.edu/~kaufmann/itp-2010/session2/bertot-ITP-10.pdf">Plane Delaunay triangulation</a> (Dufourd and Bertot, ITP 2010)</td>
+<td>Coq</td>
+<td>Termination and correctness of edge flipping to a Delaunay triangulation</td>
+</tr>
+<tr>
+<td><a href="https://unpaywall.org/10.1007%2F3-540-44755-5_24">Formalizing convex hull algorithms</a> (Pichardie and Bertot, TPHOLs 2001)</td>
+<td>Coq</td>
+<td>Knuth's orientation axioms and convex hull algorithms (record seen)</td>
+</tr>
+<tr>
+<td>Mathlib</td>
+<td>Lean 4</td>
+<td>Euclidean geometry, inner product spaces, quaternions and rotation groups. Our x3d-spec package uses Lean core only, not Mathlib</td>
+</tr>
+<tr>
+<td><a href="https://deepmind.google/blog/alphageometry-an-olympiad-level-ai-system-for-geometry/">AlphaGeometry</a> (DeepMind, Nature, Jan 2024)</td>
+<td>Own symbolic deduction engine, not Lean</td>
+<td>Language model plus deduction engine solved 25 of 30 olympiad geometry problems</td>
+</tr>
+</tbody>
+</table></div>
+<p>What stands out for x3d.ai: the floating-point predicate work matters most in practice. Picking, collision and CSG in CAD all depend on orientation tests, and a proved <code>orient3d</code> would be a useful contribution. Nothing here touches scene graphs, events or materials.</p>
+<h2>CAD, meshes, BIM and fabrication</h2>
+<p>The closest prior art to x3d.ai anywhere is here: a Lean 4 proof of an exact 3D mesh intersection kernel, from 2026. IFC is validated by rule engines, and CAD programs are rewritten with verified-style equalities, but no BIM schema has been put through a theorem prover.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Work</th>
+<th>Technique</th>
+<th>What it covers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/schildep/verified-3d-mesh-intersection">verified-3d-mesh-intersection</a> (2026)</td>
+<td>Lean 4 (v4.15)</td>
+<td>Exact CSG intersection of 3D meshes. A spec of about 93 lines says the output is the intersection of the inputs and every mesh is well formed. Over 1,000 lines of AI-written code, about 60,000 lines of proof</td>
+</tr>
+<tr>
+<td><a href="https://arxiv.org/abs/1909.12252">Szalinski</a> (Nandi et al., PLDI 2020)</td>
+<td>Equality saturation (e-graphs) with semantics-preserving CAD rewrites</td>
+<td>Shrinks flat CSG decompiled from meshes into short programs with map and fold. Rewrites are sound by construction, not proved in a prover</td>
+</tr>
+<tr>
+<td><a href="https://validate.buildingsmart.org/">buildingSMART IFC Validation Service</a></td>
+<td>STEP parser, EXPRESS schema, normative and industry rule sets</td>
+<td>Checks IFC2X3, IFC4 and IFC4X3_ADD2 files, including EXPRESS WHERE rules and functions. Rule checking, not proof</td>
+</tr>
+<tr>
+<td><a href="https://link.springer.com/article/10.1134/S036176882470018X">Formal specification of construction requirements in EXPRESS</a> (Programming and Computer Software, 2024)</td>
+<td>EXPRESS as a specification language</td>
+<td>Requirements written as EXPRESS rules and checked on models (record seen; page would not open)</td>
+</tr>
+<tr>
+<td><a href="https://www.mdpi.com/2075-5309/16/17/3404">IDS: Information Delivery Specification</a> (buildingSMART, studies to 2026)</td>
+<td>XML requirement sets checked against IFC</td>
+<td>Which properties and classes a model must carry. Checking, not proof</td>
+</tr>
+</tbody>
+</table></div>
+<p>What stands out for x3d.ai: the Lean mesh-intersection project proves that Lean can carry real 3D geometry code, with a small trusted spec and a large AI-written proof. It is a kernel in isolation. Nobody links a proved kernel to a standard's object model, a scene runtime or a knowledge graph. For IFC, the EXPRESS WHERE rules could be generated into Lean and decided, the same way the X3D field tables are.</p>
+<h2>Physics, robotics, simulation and digital twins</h2>
+<p>Cyber-physical systems have the strongest proof tools outside mathematics: hybrid-system provers, verified ODE solvers, and numerical schemes proved down to the C code. The scene formats that carry physics, such as USD Physics, have no formal semantics and no simulator conformance suite.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Work</th>
+<th>Prover</th>
+<th>What was proved</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://arxiv.org/pdf/1910.11232">KeYmaera X and differential dynamic logic</a> (Platzer, CMU)</td>
+<td>KeYmaera X</td>
+<td>Safety of hybrid programs, which mix discrete control and continuous dynamics. Examples: ground-robot obstacle avoidance, the ACAS X aircraft collision avoidance system, railways</td>
+</tr>
+<tr>
+<td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6044317/">A Verified ODE Solver and the Lorenz Attractor</a> (Immler, J. Automated Reasoning 2018)</td>
+<td>Isabelle/HOL</td>
+<td>A rigorous ODE solver (Runge–Kutta, Poincaré maps, affine arithmetic), used to certify Tucker's computer-assisted proof of the Lorenz attractor</td>
+</tr>
+<tr>
+<td><a href="https://arxiv.org/pdf/1212.6641v3.pdf">Trusting Computations: from PDEs to actual program</a> (Boldo, Clément, Filliâtre, Mayero, Melquiond, Weis; INRIA 2012)</td>
+<td>Coq, Frama-C/Why, Gappa</td>
+<td>A C program for the 1D wave equation: convergence under the CFL condition, round-off bounds, no run-time errors, a total error bound</td>
+</tr>
+<tr>
+<td><a href="https://arxiv.org/pdf/2312.04598">Robot collision detection in conformal geometric algebra</a> (Wu et al., Capital Normal University, 2023)</td>
+<td>HOL Light</td>
+<td>Distance and collision conditions for balls and capsules; a two-arm industrial robot case study</td>
+</tr>
+<tr>
+<td><a href="https://openusd.org/dev/api/usd_physics_page_front.html">UsdPhysics schema</a> (Pixar and NVIDIA)</td>
+<td>None</td>
+<td>Rigid bodies, colliders, mass precedence, joints, articulations, units. Some rules are exact, such as drive force = stiffness × (target − position) + damping × (target velocity − velocity). Others are implementation-specific. No conformance suite</td>
+</tr>
+<tr>
+<td><a href="https://project.linuxfoundation.org/hubfs/AOUSD/Charters/24.12.16%20AOUSD%20Physics%20Working%20Group%20Charter%20-%20Approved.pdf">AOUSD Physics Working Group charter</a> (approved 16 Dec 2024)</td>
+<td>None</td>
+<td>First deliverable: a normative spec of UsdPhysics rigid bodies. Building simulators is out of scope. No conformance criteria or formal methods mentioned</td>
+</tr>
+</tbody>
+</table></div>
+<p>What stands out for x3d.ai: the provers exist, and the 3D formats don't use them. USD Physics has exact rules (mass precedence, drive law, units) that fit Lean as well as X3D field tables do. A Lean model of them could also referee X3D RigidBodyPhysics, which covers the same ground. Proving the simulators themselves is a different, much harder job, closer to the Immler and Boldo work.</p>
+<h2>Rendering and materials</h2>
+<p>Rendering has strong numerical tooling, but I found no machine-checked renderer. The work clusters around floating-point accuracy and robust intersection, not proofs about what a frame should contain.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Work</th>
+<th>Technique</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Herbie (Panchekha et al., PLDI 2015)</td>
+<td>Samples rounding error, localises it, rewrites with a rule database and series expansions, then combines rewrites per input region</td>
+<td>Improved every example in a numerical-methods textbook chapter, by up to 60 bits, at about 11% average overhead. Patches were accepted into a math library. It is a tool, not a proof.</td>
+</tr>
+<tr>
+<td>Watertight ray/triangle intersection (Woop, Benthin, Wald, JCGT 2013)</td>
+<td>Shears and permutes the ray into a canonical space so that the edge tests are consistent across shared edges</td>
+<td>Guarantees no cracks between adjacent triangles under its rounding analysis. The argument is on paper, not machine-checked.</td>
+</tr>
+<tr>
+<td>Robust geometric predicates (Shewchuk 1997; CGAL's exact-predicates kernel)</td>
+<td>Adaptive-precision arithmetic with filtered exact fallback</td>
+<td>The industry standard for robust orientation and incircle tests. Melquiond and Pion (2007, see Geometry) proved the filters correct in Coq.</td>
+</tr>
+<tr>
+<td>x3d-spec BRDF module (this project)</td>
+<td>Lean statements of energy bounds and reciprocity for the material forms X3D and glTF use</td>
+<td>Reciprocity holds for the KHR sheen form and fails for the simplified form, matching the 2.1% defect the proof lab shows live.</td>
+</tr>
+<tr>
+<td>Verified ray tracer</td>
+<td>Searched, not found</td>
+<td>No machine-checked ray tracer or rasteriser turned up in searches of PLDI, POPL, ITP, CPP and SIGGRAPH venues. Treat this as an absence of evidence until a proper sweep confirms it.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>What stands out for x3d.ai.</strong> Physically based materials are where a proof can say something a test cannot: reciprocity and energy conservation are universally quantified statements over all angles, and testing only samples them. The KHR sheen result is a concrete, publishable instance.</p>
+<h2>Scientific and information visualization</h2>
+<p>Visualization has a verification tradition, but it borrows from numerical analysis (order-of-accuracy tests), not from proof assistants. The one formal strand is constraint solving for chart design.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Work</th>
+<th>Technique</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Kirby and Silva, "The Need for Verifiable Visualization" (IEEE CG&amp;A 2008)</td>
+<td>Position paper that applies the verification and validation practice of simulation science to visualization pipelines</td>
+<td>Argues that visualization algorithms should be tested against known convergence rates, the way solvers are. It set the agenda for the work below.</td>
+</tr>
+<tr>
+<td>Etiene et al., isosurface extraction verification (IEEE TVCG 2009)</td>
+<td>Manufactured solutions and order-of-accuracy tests on marching-cubes-style extractors</td>
+<td>Exposed problems in two publicly available implementations that ordinary testing had missed.</td>
+</tr>
+<tr>
+<td>Draco (Moritz et al., IEEE TVCG / InfoVis 2019)</td>
+<td>Visualization design knowledge encoded as hard and soft constraints in answer-set programming (Clingo), with learned weights</td>
+<td>Finds the best chart specification under the constraints and flags designs that break perceptual rules. It is a formal model of design, solved rather than proved.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>What stands out for x3d.ai.</strong> Etiene's result is the closest precedent in spirit: a mathematical oracle found bugs in shipping code. Lean adds the step this line never took, which is proving that the oracle itself matches the stated rule. For digital twins and CAD views, an isosurface or a level-of-detail switch can be checked the same way.</p>
+<h2>VR, XR, interaction and games</h2>
+<p>Interaction is where formal work is newest and thinnest. Recent papers model interactions as graphs or Petri nets to drive automated testing. A 2025 position paper calls for making spatial interaction verifiable, but no proofs have followed yet.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Work</th>
+<th>Technique</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Turner and Weyers, "Towards Formalisation of 3D User Interaction: Making Spatial Interaction Verifiable" (EICS Companion 2025)</td>
+<td>Position paper on formal models for 3D interaction</td>
+<td>Record seen, through its Crossref metadata. The ACM page would not open, so I have not read the body.</td>
+</tr>
+<tr>
+<td>XRIntTest (Gu, Rojas, Shin, Sheffield; arXiv 2601.23139)</td>
+<td>An Interaction Flow Graph, defined as a DAG over interactions, actions and conditions, a variation of extended finite state machines, built from the Unity scene</td>
+<td>93% interaction-flow coverage on a 456-interaction benchmark, against 8% for random. Found two unresponsive-interaction bugs caused by collider settings.</td>
+</tr>
+<tr>
+<td>UltraInstinctVR (Longfils, Cauz, Blouin, Devroey; arXiv 2605.07534)</td>
+<td>Scripted test agents, each paired with a Petri-net oracle from the Xareus scenario engine</td>
+<td>30 unique failures across 10 open-source projects, more than four competing tools. The oracles are models, not proved.</td>
+</tr>
+<tr>
+<td>Quamara, Viganò, Schmuck, Celiktutan, "Formal methods for socio-technical security in XR" (Journal of Cybersecurity 12(1), Feb 2026)</td>
+<td>Survey of 34 approaches across six formalisms (attack trees, timed automata, Bayesian methods, logics, UML/SysML, MDPs)</td>
+<td>Concludes that formal methods help at design time but cannot capture human unpredictability alone, and asks for more tools and case studies.</td>
+</tr>
+<tr>
+<td>KHR_interactivity (Khronos, July 2026; see Standards)</td>
+<td>A behaviour-graph format for glTF with a defined execution model</td>
+<td>The first Khronos format with run-time behaviour semantics. No formal model is published with it.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>What stands out for x3d.ai.</strong> Every one of these defines its own interaction model per application. X3D already has one standard model, routes, events, timestamps and sensors, that is shared by every scene. That is why the cascade, binding and time proofs in the lab generalise across content in a way these per-app graphs cannot.</p>
+<h2>The same method outside 3D</h2>
+<p>The method the proof lab uses is a small executable model in a proof assistant, proved properties, and differential testing of production code against that model. It has a proven industrial track record outside graphics, and that is the precedent to cite.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Work</th>
+<th>Technique</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cedar, "How We Built Cedar: A Verification-Guided Approach" (AWS et al., FSE Companion 2024)</td>
+<td>Executable Lean models of the evaluator, authorizer and validator serve as the specification. Millions of random policies run nightly against the Rust code (cargo-fuzz, 6 hours per target).</td>
+<td>Seven properties proved, including default deny, forbid-trumps-permit and validation soundness. Proofs found 4 validator bugs, and differential testing found 21 more. The Lean model is 1,673 lines with 5,714 lines of proof against 15,693 lines of Rust, and checks in about 3 minutes.</td>
+</tr>
+<tr>
+<td>Lerner et al., DOM events oracle (USENIX WebApps 2012; see Standards)</td>
+<td>A mechanised model of DOM event dispatch, checked against browsers</td>
+<td>The closest precedent for X3D events: a model of a browser event spec, tested against real browsers, which its authors report found real errors in browsers.</td>
+</tr>
+<tr>
+<td>x3d-spec and the proof lab (this project)</td>
+<td>The Cedar pattern applied to X3D: Lean model, 57 theorems, a live oracle against X_ITE</td>
+<td>Found an X_ITE fan-out double send (4.4.8.3), a bind-stack divergence (7.2.2, shortest counterexample of three steps), whole-cycle fraction 0, and three schema type mismatches.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>What stands out for x3d.ai.</strong> Cedar shows the cost is modest: a model about a tenth the size of the production code, a proof-to-model ratio near 3.4 to 1, and most of the bugs coming from differential testing rather than the proofs. That is the budget to propose for each layer of the framework.</p>
+<h2>Gap analysis</h2>
+<p>Put together, the prior art covers the parts of a 3D system below and beside the scene, and leaves the scene's behaviour almost untouched.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>What has been machine-checked</th>
+<th>What has not</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Arithmetic and geometry</td>
+<td>Robust predicates, convex hulls, combinatorial maps, Flyspeck, mesh intersection in Lean 4</td>
+<td>Most renderer-side geometry: culling, LOD, picking</td>
+</tr>
+<tr>
+<td>GPU and shaders</td>
+<td>Vulkan's memory model (Alloy), race freedom (GPUVerify), typed shader languages (Gator, WHLSL)</td>
+<td>Pipeline state, image layouts and synchronisation as a whole</td>
+</tr>
+<tr>
+<td>Physics and motion</td>
+<td>Hybrid systems (KeYmaera X), ODE solvers (Isabelle), wave-equation numerics (Coq)</td>
+<td>Any game or scene physics engine; UsdPhysics has no formal semantics</td>
+</tr>
+<tr>
+<td>Scene formats</td>
+<td>Schemas and syntax: X3D Schematron, X3DUOM, glTF-Validator, buildingSMART checks, IDS</td>
+<td><strong>Run-time behaviour</strong>: events, routes, binding, time, sensors. Nothing machine-checked for X3D, VRML, glTF interactivity or USD.</td>
+</tr>
+<tr>
+<td>Interaction and XR</td>
+<td>Per-application test models (IFGs, Petri nets), security models at design time</td>
+<td>A shared, standard interaction model with proved properties</td>
+</tr>
+<tr>
+<td>Materials</td>
+<td>Numerical tooling (Herbie), paper derivations</td>
+<td>Proved reciprocity and energy bounds for the standard BRDFs</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Where x3d.ai is new.</strong> On this evidence, three things are unclaimed. First, a machine-checked semantics of a 3D scene standard's run-time behaviour, which is the event cascade, bind stack and TimeSensor. Second, differential testing of independent browsers against that semantics, which has found real divergences. Third, one model that spans authoring (MCP and Blender), several renderers, BIM and physics. No prior work crosses those layers.</p>
+<p><strong>Limits of this survey.</strong> Searches covered PLDI, POPL, OOPSLA, ITP, CPP, SIGGRAPH, Web3D, TVCG and arXiv through December 2026, but some publisher pages would not open, and those rows are marked. Before claiming "first" in a paper, run a structured search of the ACM Digital Library and IEEE Xplore for Web3D, Eurographics and VRST, and ask the Web3D Consortium's members directly.</p></div></main>
+<footer class="band"><div class="wrap">
+<span>x3d.lean: machine-checked X3D for the x3d.ai framework</span>
+<a href="https://github.com/hagopjay/x3d.lean">Source</a>
+<a href="https://github.com/hagopjay/x3d.lean/blob/main/findings/README.md">Findings</a>
+<span>Lean 4.34.0 · X_ITE 16.9.1 · ISO/IEC 19775-1</span>
+</div></footer>
+
+</body>
+</html>

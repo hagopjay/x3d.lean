@@ -1,5 +1,7 @@
 # x3d.lean
 
+**Site: https://hagopjay.github.io/x3d.lean/** (the proof lab, the x3d_mcp demo, the theorem explorer, the research).
+
 Machine-checked X3D. This repository holds the Lean 4 model of ISO/IEC 19775-1 (X3D 4.x) that
 the x3d.ai framework checks itself against, the tools that compare real implementations with it,
 and the proofs of concept that found real divergences in them.
@@ -44,7 +46,8 @@ and any axiom beyond `propext`, `Classical.choice` and `Quot.sound`, and fails i
 | `tools/PoC-X3DEvents.lean` | The first single-file proof of concept, kept for history |
 | `poc/` | Proofs of concept against real implementations (added by their own PRs) |
 | `findings/` | What the model found in X_ITE, x3d.wgpu and x3d_mcp, each with its reproduction |
-| `docs/` | The evaluation report, the prior-art survey and the paper outline |
+| `docs/` | The GitHub Pages site, built by `site/build.py` (`pip install markdown`), plus the evaluation, the prior-art survey and the paper outline it is made from |
+| `site/` | The site's sources: template, pages, scripts. CI fails if `docs/` is stale |
 
 ## The oracle
 

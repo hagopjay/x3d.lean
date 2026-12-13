@@ -882,6 +882,38 @@
    ]
   },
   {
+   "id": "Module: X3DSpec.Events.Cascade",
+   "kind": "Module"
+  },
+  {
+   "id": "Module: X3DSpec.Events.Time",
+   "kind": "Module"
+  },
+  {
+   "id": "Module: X3DSpec.Events.Bindable",
+   "kind": "Module"
+  },
+  {
+   "id": "Module: X3DSpec.MCP.SceneOps",
+   "kind": "Module"
+  },
+  {
+   "id": "Module: X3DSpec.Schema.Facts",
+   "kind": "Module"
+  },
+  {
+   "id": "Module: X3DSpec.Math.Quaternion",
+   "kind": "Module"
+  },
+  {
+   "id": "Module: X3DSpec.Math.BRDF",
+   "kind": "Module"
+  },
+  {
+   "id": "Module: X3DSpec.Math.Transform",
+   "kind": "Module"
+  },
+  {
    "id": "Finding: empty binding stack sends isBound FALSE",
    "kind": "Finding"
   },
@@ -899,6 +931,38 @@
   },
   {
    "id": "Finding: fan-in values depend on ROUTE order",
+   "kind": "Finding"
+  },
+  {
+   "id": "Finding: X_ITE sends two events from one field in one timestamp",
+   "kind": "Finding"
+  },
+  {
+   "id": "Finding: X_ITE ignores set_bind FALSE below the top",
+   "kind": "Finding"
+  },
+  {
+   "id": "Finding: X_ITE sends fraction 0 at a whole cycle",
+   "kind": "Finding"
+  },
+  {
+   "id": "Finding: x3d_mcp remove_node leaves ROUTEs behind",
+   "kind": "Finding"
+  },
+  {
+   "id": "Finding: x3d_mcp reused DEF name inherits a stale ROUTE",
+   "kind": "Finding"
+  },
+  {
+   "id": "Finding: x3d_mcp rename leaves ROUTEs on the old name",
+   "kind": "Finding"
+  },
+  {
+   "id": "Finding: x3d_mcp remove_node strands a USE",
+   "kind": "Finding"
+  },
+  {
+   "id": "Finding: x3d_mcp add_child accepts a cycle",
    "kind": "Finding"
   }
  ],
@@ -1049,6 +1113,366 @@
    "dst": "X3D.terminal_events_eq_reach"
   },
   {
+   "src": "Module: X3DSpec.Events.Cascade",
+   "rel": "contains",
+   "dst": "X3D.Inv.init"
+  },
+  {
+   "src": "Module: X3DSpec.Events.Time",
+   "rel": "contains",
+   "dst": "X3D.Time.elapsed_after"
+  },
+  {
+   "src": "Module: X3DSpec.Events.Bindable",
+   "rel": "contains",
+   "dst": "X3D.setBind_rebind"
+  },
+  {
+   "src": "Module: X3DSpec.MCP.SceneOps",
+   "rel": "contains",
+   "dst": "X3DSpec.MCP.addRoute_closed"
+  },
+  {
+   "src": "Module: X3DSpec.MCP.SceneOps",
+   "rel": "contains",
+   "dst": "X3DSpec.MCP.defNode_closed"
+  },
+  {
+   "src": "Module: X3DSpec.Events.Cascade",
+   "rel": "contains",
+   "dst": "X3D.terminal_fired_iff"
+  },
+  {
+   "src": "Module: X3DSpec.MCP.SceneOps",
+   "rel": "contains",
+   "dst": "X3DSpec.MCP.fixed_remove_refuses_shared"
+  },
+  {
+   "src": "Module: X3DSpec.Events.Bindable",
+   "rel": "contains",
+   "dst": "X3D.setBind_false_below"
+  },
+  {
+   "src": "Module: X3DSpec.MCP.SceneOps",
+   "rel": "contains",
+   "dst": "X3DSpec.MCP.add_child_self"
+  },
+  {
+   "src": "Module: X3DSpec.MCP.SceneOps",
+   "rel": "contains",
+   "dst": "X3DSpec.MCP.removeNode_receipt"
+  },
+  {
+   "src": "Module: X3DSpec.Schema.Facts",
+   "rel": "contains",
+   "dst": "X3D.Schema.rust_route_table_sound"
+  },
+  {
+   "src": "Module: X3DSpec.Events.Time",
+   "rel": "contains",
+   "dst": "X3D.Time.frac_eq_one_iff"
+  },
+  {
+   "src": "Module: X3DSpec.Events.Time",
+   "rel": "contains",
+   "dst": "X3D.Time.elapsed_frozen"
+  },
+  {
+   "src": "Module: X3DSpec.Schema.Facts",
+   "rel": "contains",
+   "dst": "X3D.Schema.bindables_have_interface"
+  },
+  {
+   "src": "Module: X3DSpec.Events.Time",
+   "rel": "contains",
+   "dst": "X3D.Time.elapsed_mono"
+  },
+  {
+   "src": "Module: X3DSpec.Math.Quaternion",
+   "rel": "contains",
+   "dst": "X3D.Math.dot_neg"
+  },
+  {
+   "src": "Module: X3DSpec.MCP.SceneOps",
+   "rel": "contains",
+   "dst": "X3DSpec.MCP.mem_names_remove"
+  },
+  {
+   "src": "Module: X3DSpec.Math.BRDF",
+   "rel": "contains",
+   "dst": "X3D.Math.withSheen_defect"
+  },
+  {
+   "src": "Module: X3DSpec.Events.Bindable",
+   "rel": "contains",
+   "dst": "X3D.setBind_events"
+  },
+  {
+   "src": "Module: X3DSpec.Math.Quaternion",
+   "rel": "contains",
+   "dst": "X3D.Math.rot_neg"
+  },
+  {
+   "src": "Module: X3DSpec.Events.Bindable",
+   "rel": "contains",
+   "dst": "X3D.replay_nodup"
+  },
+  {
+   "src": "Module: X3DSpec.Schema.Facts",
+   "rel": "contains",
+   "dst": "X3D.Schema.unknown_support_names"
+  },
+  {
+   "src": "Module: X3DSpec.Events.Cascade",
+   "rel": "contains",
+   "dst": "X3D.Inv.sound"
+  },
+  {
+   "src": "Module: X3DSpec.MCP.SceneOps",
+   "rel": "contains",
+   "dst": "X3DSpec.MCP.remove_breaks_closure"
+  },
+  {
+   "src": "Module: X3DSpec.Schema.Facts",
+   "rel": "contains",
+   "dst": "X3D.Schema.rust_fields_of_sound"
+  },
+  {
+   "src": "Module: X3DSpec.MCP.SceneOps",
+   "rel": "contains",
+   "dst": "X3DSpec.MCP.remove_then_reuse_retargets"
+  },
+  {
+   "src": "Module: X3DSpec.Math.BRDF",
+   "rel": "contains",
+   "dst": "X3D.Math.baseCoat_reciprocal"
+  },
+  {
+   "src": "Module: X3DSpec.Math.BRDF",
+   "rel": "contains",
+   "dst": "X3D.Math.sheenDen_symm"
+  },
+  {
+   "src": "Module: X3DSpec.Events.Cascade",
+   "rel": "contains",
+   "dst": "X3D.Inv.srcs"
+  },
+  {
+   "src": "Module: X3DSpec.Events.Cascade",
+   "rel": "contains",
+   "dst": "X3D.cascade_terminal"
+  },
+  {
+   "src": "Module: X3DSpec.Math.Transform",
+   "rel": "contains",
+   "dst": "X3D.Math.code_eq_spec"
+  },
+  {
+   "src": "Module: X3DSpec.Events.Cascade",
+   "rel": "contains",
+   "dst": "X3D.Run.steps_le"
+  },
+  {
+   "src": "Module: X3DSpec.Events.Time",
+   "rel": "contains",
+   "dst": "X3D.Time.frac_le_one"
+  },
+  {
+   "src": "Module: X3DSpec.MCP.SceneOps",
+   "rel": "contains",
+   "dst": "X3DSpec.MCP.fixed_remove_on_animated"
+  },
+  {
+   "src": "Module: X3DSpec.MCP.SceneOps",
+   "rel": "contains",
+   "dst": "X3DSpec.MCP.animated_closed"
+  },
+  {
+   "src": "Module: X3DSpec.Events.Bindable",
+   "rel": "contains",
+   "dst": "X3D.boundEvents_spec"
+  },
+  {
+   "src": "Module: X3DSpec.Events.Cascade",
+   "rel": "contains",
+   "dst": "X3D.fan_in_order_dependent"
+  },
+  {
+   "src": "Module: X3DSpec.Events.Time",
+   "rel": "contains",
+   "dst": "X3D.Time.frac_periodic"
+  },
+  {
+   "src": "Module: X3DSpec.Math.Quaternion",
+   "rel": "contains",
+   "dst": "X3D.Math.rot_mul"
+  },
+  {
+   "src": "Module: X3DSpec.Events.Cascade",
+   "rel": "contains",
+   "dst": "X3D.fired_le_routes"
+  },
+  {
+   "src": "Module: X3DSpec.Schema.Facts",
+   "rel": "contains",
+   "dst": "X3D.Schema.web3d_defaults_in_range"
+  },
+  {
+   "src": "Module: X3DSpec.Events.Cascade",
+   "rel": "contains",
+   "dst": "X3D.Inv.delivers"
+  },
+  {
+   "src": "Module: X3DSpec.Math.Quaternion",
+   "rel": "contains",
+   "dst": "X3D.Math.rot_orthogonal"
+  },
+  {
+   "src": "Module: X3DSpec.Schema.Facts",
+   "rel": "contains",
+   "dst": "X3D.Schema.encodings_disagree_exactly"
+  },
+  {
+   "src": "Module: X3DSpec.Math.Transform",
+   "rel": "contains",
+   "dst": "X3D.Math.comp_apply"
+  },
+  {
+   "src": "Module: X3DSpec.Math.BRDF",
+   "rel": "contains",
+   "dst": "X3D.Math.ggxDV_symm"
+  },
+  {
+   "src": "Module: X3DSpec.Events.Bindable",
+   "rel": "contains",
+   "dst": "X3D.setBind_nodup"
+  },
+  {
+   "src": "Module: X3DSpec.MCP.SceneOps",
+   "rel": "contains",
+   "dst": "X3DSpec.MCP.useNode_closed"
+  },
+  {
+   "src": "Module: X3DSpec.MCP.SceneOps",
+   "rel": "contains",
+   "dst": "X3DSpec.MCP.add_child_makes_cycle"
+  },
+  {
+   "src": "Module: X3DSpec.Math.Quaternion",
+   "rel": "contains",
+   "dst": "X3D.Math.rot_conj"
+  },
+  {
+   "src": "Module: X3DSpec.Math.Quaternion",
+   "rel": "contains",
+   "dst": "X3D.Math.fin3_all"
+  },
+  {
+   "src": "Module: X3DSpec.Events.Time",
+   "rel": "contains",
+   "dst": "X3D.Time.frac_pos"
+  },
+  {
+   "src": "Module: X3DSpec.Math.Quaternion",
+   "rel": "contains",
+   "dst": "X3D.Math.norm2_mul"
+  },
+  {
+   "src": "Module: X3DSpec.Events.Cascade",
+   "rel": "contains",
+   "dst": "X3D.cascade_run"
+  },
+  {
+   "src": "Module: X3DSpec.Events.Cascade",
+   "rel": "contains",
+   "dst": "X3D.Inv.sub"
+  },
+  {
+   "src": "Module: X3DSpec.Events.Cascade",
+   "rel": "contains",
+   "dst": "X3D.cascade_events"
+  },
+  {
+   "src": "Module: X3DSpec.Events.Bindable",
+   "rel": "contains",
+   "dst": "X3D.setBind_true_top"
+  },
+  {
+   "src": "Module: X3DSpec.MCP.SceneOps",
+   "rel": "contains",
+   "dst": "X3DSpec.MCP.removeNode_closed"
+  },
+  {
+   "src": "Module: X3DSpec.Events.Cascade",
+   "rel": "contains",
+   "dst": "X3D.Inv.step"
+  },
+  {
+   "src": "Module: X3DSpec.Events.Cascade",
+   "rel": "contains",
+   "dst": "X3D.Inv.grow"
+  },
+  {
+   "src": "Module: X3DSpec.Math.BRDF",
+   "rel": "contains",
+   "dst": "X3D.Math.vh_eq_lh"
+  },
+  {
+   "src": "Module: X3DSpec.Schema.Facts",
+   "rel": "contains",
+   "dst": "X3D.Schema.no_name_clashes"
+  },
+  {
+   "src": "Module: X3DSpec.MCP.SceneOps",
+   "rel": "contains",
+   "dst": "X3DSpec.MCP.rename_breaks_closure"
+  },
+  {
+   "src": "Module: X3DSpec.MCP.SceneOps",
+   "rel": "contains",
+   "dst": "X3DSpec.MCP.remove_leaves_dangling_use"
+  },
+  {
+   "src": "Module: X3DSpec.Math.Transform",
+   "rel": "contains",
+   "dst": "X3D.Math.dist2_scale"
+  },
+  {
+   "src": "Module: X3DSpec.Schema.Facts",
+   "rel": "contains",
+   "dst": "X3D.Schema.bindables_are"
+  },
+  {
+   "src": "Module: X3DSpec.Events.Cascade",
+   "rel": "contains",
+   "dst": "X3D.Inv.run"
+  },
+  {
+   "src": "Module: X3DSpec.Math.Transform",
+   "rel": "contains",
+   "dst": "X3D.Math.center_goes_to_t_plus_c"
+  },
+  {
+   "src": "Module: X3DSpec.Math.BRDF",
+   "rel": "contains",
+   "dst": "X3D.Math.withSheenKHR_reciprocal"
+  },
+  {
+   "src": "Module: X3DSpec.Events.Cascade",
+   "rel": "contains",
+   "dst": "X3D.terminal_events_eq_reach"
+  },
+  {
+   "src": "Module: X3DSpec.Math.Quaternion",
+   "rel": "contains",
+   "dst": "X3D.Math.mul_assoc"
+  },
+  {
+   "src": "Module: X3DSpec.Events.Cascade",
+   "rel": "contains",
+   "dst": "X3D.Step.shrinks"
+  },
+  {
    "src": "Finding: empty binding stack sends isBound FALSE",
    "rel": "guarded_by",
    "dst": "X3D.setBind_events"
@@ -1072,6 +1496,46 @@
    "src": "Finding: fan-in values depend on ROUTE order",
    "rel": "stated_by",
    "dst": "X3D.fan_in_order_dependent"
+  },
+  {
+   "src": "Finding: X_ITE sends two events from one field in one timestamp",
+   "rel": "guarded_by",
+   "dst": "X3D.fired_le_routes"
+  },
+  {
+   "src": "Finding: X_ITE ignores set_bind FALSE below the top",
+   "rel": "guarded_by",
+   "dst": "X3D.setBind_false_below"
+  },
+  {
+   "src": "Finding: X_ITE sends fraction 0 at a whole cycle",
+   "rel": "guarded_by",
+   "dst": "X3D.Time.frac_eq_one_iff"
+  },
+  {
+   "src": "Finding: x3d_mcp remove_node leaves ROUTEs behind",
+   "rel": "stated_by",
+   "dst": "X3DSpec.MCP.remove_breaks_closure"
+  },
+  {
+   "src": "Finding: x3d_mcp reused DEF name inherits a stale ROUTE",
+   "rel": "stated_by",
+   "dst": "X3DSpec.MCP.remove_then_reuse_retargets"
+  },
+  {
+   "src": "Finding: x3d_mcp rename leaves ROUTEs on the old name",
+   "rel": "stated_by",
+   "dst": "X3DSpec.MCP.rename_breaks_closure"
+  },
+  {
+   "src": "Finding: x3d_mcp remove_node strands a USE",
+   "rel": "stated_by",
+   "dst": "X3DSpec.MCP.remove_leaves_dangling_use"
+  },
+  {
+   "src": "Finding: x3d_mcp add_child accepts a cycle",
+   "rel": "stated_by",
+   "dst": "X3DSpec.MCP.add_child_makes_cycle"
   }
  ]
 }
