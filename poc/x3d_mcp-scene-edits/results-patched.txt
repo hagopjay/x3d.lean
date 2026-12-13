@@ -1,0 +1,19 @@
+# x3d_mcp patched
+1 remove a node a ROUTE targets
+   semantic errors: 0 []
+   ROUTEs written: ["'Mover'"]
+2 ...then give its DEF name to a new Transform
+   semantic errors: 0 []
+   ROUTEs written: ["'Mover'"]
+3 rename a DEF a ROUTE uses
+   semantic errors: 0 []
+   ROUTEs written: ["'Mover'", "'Door'"]
+4 remove a DEF that a USE copies
+   refused: Cannot remove: USE copies elsewhere in the scene name ['Panel']; remove them first
+5 put a Group inside its own child
+   refused: Cannot put a node inside itself or inside one of its own descendants: the scene graph would have a cycle
+6 two Materials into Appearance.material (SFNode)
+   refused: Appearance.material holds one node and already has one; remove it first
+remove Door (ROUTE target, holds the DEF a USE copies) -> refused: Cannot remove: USE copies elsewhere in the scene name Panel, which this subtree DEFs. Remove or re-DEF them first.
+move Door into its own child Hinge -> refused: Cannot move DEF='Door' under DEF='Hinge' -- 'Hinge' is a descendant of 'Door', which would create a cycle in the scene graph.
+remove Door when nothing copies it -> XSD valid: True | semantic errors: 0 []
