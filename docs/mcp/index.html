@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Break an MCP scene · x3d.lean</title>
+<meta name="description" content="Six sequences of x3d_mcp tool calls that break an X3D scene, on the editor as it was and with the Lean-checked fix, live in X_ITE.">
+<meta property="og:title" content="Break an MCP scene · x3d.lean">
+<meta property="og:description" content="Six sequences of x3d_mcp tool calls that break an X3D scene, on the editor as it was and with the Lean-checked fix, live in X_ITE.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='3' y='3' width='10' height='10' transform='rotate(45 8 8)' fill='%23ffe600' stroke='%23111' stroke-width='1.6'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<nav class="site band" aria-label="Site"><div class="wrap">
+<a class="brand" href="../"><i aria-hidden="true"></i>x3d.lean</a>
+<a class="n" href="../">Overview</a>
+<a class="n" href="../lab/">Proof lab</a>
+<a class="n" href="../mcp/" aria-current=page>MCP demo</a>
+<a class="n" href="../theorems/">Theorems</a>
+<a class="n" href="../#findings">Findings</a>
+<a class="n" href="../prior-art/">Prior art</a>
+<a class="n" href="../paper/">Paper</a>
+<a class="n" href="../evaluation.html">Evaluation</a>
+<a class="n gh" href="https://github.com/hagopjay/x3d.lean">GitHub</a>
+</div></nav>
+<style>
+#scen{display:grid;gap:6px}
+#scen button{justify-content:flex-start;text-align:left;font-weight:500;min-height:44px;border-color:var(--line)}
+#scen button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#mode{display:inline-flex;border:1px solid var(--ink);border-radius:4px;overflow:hidden}
+#mode button{font:inherit;font-weight:600;font-size:15px;min-height:44px;padding:8px 14px;border:0;background:var(--bg);color:var(--ink);cursor:pointer}
+#mode button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#steps{margin:8px 0 0;padding-left:22px}
+#steps li{margin:6px 0;font-size:15.5px}
+#steps li.no b{text-decoration:line-through;text-decoration-thickness:1px}
+.refuse{color:var(--bad);font-size:14.5px}
+#verdict table{font-size:15px}#verdict th{width:11em;white-space:normal}
+#code{max-height:340px;font-size:13px}
+.mcpgrid{display:grid;grid-template-columns:minmax(0,17em) minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:start;margin-top:22px}
+@media(max-width:1100px){.mcpgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mcpgrid>.pick{grid-column:1/-1}}
+@media(max-width:700px){.mcpgrid{grid-template-columns:minmax(0,1fr)}}
+#xerr{margin:8px 0 0;color:var(--bad);font-size:14.5px}
+</style>
+<main class="band"><div class="wrap" style="padding-top:34px">
+ <p class="kick">x3d_mcp · the authoring layer</p>
+ <h1 style="font-size:clamp(30px,4vw,46px)">Break an MCP scene</h1>
+ <p class="lede" style="margin-top:12px">An agent builds X3D through x3d_mcp one tool call at a time. Each call is a step on a small state, so Lean can model it and prove what every step must keep: every ROUTE and USE names a DEF that is still there, and no node sits inside itself. The model found six sequences of calls that break that. Run each on the editor as it was, then with the fix.</p>
+ <div class="mcpgrid">
+  <div class="pick"><p class="kick" style="margin-bottom:8px">Sequence</p><div id="scen"></div></div>
+  <div>
+   <div class="cta" style="margin:0 0 12px;align-items:center"><div id="mode" role="group" aria-label="Editor"><button type="button" data-m="old">x3d_mcp 2537b00</button><button type="button" data-m="fix">With the fix</button></div><span class="note" id="leanref"></span></div>
+   <div class="stage" id="stage"><x3d-canvas id="x3d" splashScreen="false" contextMenu="false" notifications="false" timings="false" contentScale="auto"></x3d-canvas></div>
+   <p id="xerr" hidden></p>
+   <p class="note" style="margin-top:8px">The scene is the file the editor wrote, loaded into X_ITE. This page adds only a camera, two lights and the floor.</p>
+  </div>
+  <div class="panel">
+   <p id="say" style="margin-bottom:8px"></p>
+   <ol id="steps"></ol>
+   <div id="verdict" class="tbl" style="margin-top:14px"></div>
+  </div>
+ </div>
+ <section style="padding-top:30px">
+  <div class="split">
+   <div><h2 style="font-size:22px">The file it wrote</h2><pre><code id="code"></code></pre></div>
+   <div><h2 style="font-size:22px">All six, both editors</h2>
+    <div class="tbl"><table><thead><tr><th>Sequence</th><th>2537b00</th><th>With the fix</th></tr></thead><tbody id="all"></tbody></table></div>
+    <p class="note" style="margin-top:10px"><b>silent</b>: the validator reports nothing, but the file is not what the agent asked for. <b>raised</b>: the validator crashed instead of reporting.</p>
+   </div>
+  </div>
+  <h2 style="font-size:22px;margin-top:34px">What is proved, and what this page is</h2>
+  <p>For the fixed editor, Lean proves that <code>remove_node</code>, <code>def_node</code>, <code>add_route</code> and <code>use_node</code> keep every ROUTE and USE pointing at a live DEF, <em>for every scene</em>, and that <code>remove_node</code>'s report lists exactly the ROUTEs it dropped. For the editor at 2537b00, the kernel evaluates a concrete counterexample for each of the first five sequences.</p>
+  <p class="note">This page re-implements x3d_mcp's <code>SceneManager</code> in JavaScript on the behaviour these sequences reach. The same sequences through the real Python server are in <a href="https://github.com/hagopjay/x3d.lean/tree/main/poc/x3d_mcp-scene-edits">poc/x3d_mcp-scene-edits</a>, with the patch. With it, all 2,146 x3d_mcp tests pass, 8 of them new.</p>
+ </section>
+</div></main>
+
+<footer class="band"><div class="wrap">
+<span>x3d.lean: machine-checked X3D for the x3d.ai framework</span>
+<a href="https://github.com/hagopjay/x3d.lean">Source</a>
+<a href="https://github.com/hagopjay/x3d.lean/blob/main/findings/README.md">Findings</a>
+<span>Lean 4.34.0 · X_ITE 16.9.1 · ISO/IEC 19775-1</span>
+</div></footer>
+<script src="https://cdn.jsdelivr.net/npm/x_ite@16.9.1/dist/x_ite.min.js"></script>
+<script src="../assets/mcp.js"></script>
+</body>
+</html>

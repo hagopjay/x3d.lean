@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paper outline · x3d.lean</title>
+<meta name="description" content="Proved semantics as a test oracle for X3D: the paper outline.">
+<meta property="og:title" content="Paper outline · x3d.lean">
+<meta property="og:description" content="Proved semantics as a test oracle for X3D: the paper outline.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='3' y='3' width='10' height='10' transform='rotate(45 8 8)' fill='%23ffe600' stroke='%23111' stroke-width='1.6'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<nav class="site band" aria-label="Site"><div class="wrap">
+<a class="brand" href="../"><i aria-hidden="true"></i>x3d.lean</a>
+<a class="n" href="../">Overview</a>
+<a class="n" href="../lab/">Proof lab</a>
+<a class="n" href="../mcp/">MCP demo</a>
+<a class="n" href="../theorems/">Theorems</a>
+<a class="n" href="../#findings">Findings</a>
+<a class="n" href="../prior-art/">Prior art</a>
+<a class="n" href="../paper/" aria-current=page>Paper</a>
+<a class="n" href="../evaluation.html">Evaluation</a>
+<a class="n gh" href="https://github.com/hagopjay/x3d.lean">GitHub</a>
+</div></nav>
+<main class="band"><div class="wrap narrow prose"><h1>A research paper: yes</h1>
+<p><em>From the proof lab's Findings tab. The counts are as they stood when the lab was built (57 theorems); the package now has 72, with x3d_mcp's scene editor added (<code>X3DSpec/MCP/SceneOps.lean</code>), a third implementation with real findings.</em></p>
+<p>There is a paper here, and the lab is its artefact. The new part isn't "Lean proves a theorem about graphics". It's a working loop: a proved model of a 3D standard's run-time semantics, plus schemas generated from the standard, used as a referee between independent browsers. It has found bugs in two of them.</p>
+<p>Proved semantics as a test oracle for X3D: machine-checked event cascades, binding stacks and field types, with differential testing of browsers</p>
+<h2>Abstract</h2>
+<p>X3D defines run-time behaviour in prose: ROUTE cascades, binding stacks, time-dependent nodes. Its browsers implement that prose independently and disagree in ways no schema validator can see. We formalise the core of ISO/IEC 19775-1 in Lean 4 and prove 57 theorems: cascade termination and reachability, binding-stack event laws, TimeSensor fraction laws, the factored Transform, quaternion composition and BRDF reciprocity. We generate field tables from the standard's object model and from a browser's sources, and decide their differences in the Lean kernel. We then use the proved definitions as an oracle against implementations. The oracle found a binding-stack defect in a Rust/WebGPU browser (632 of 5,000 cases, fixed), three event-model deviations in X_ITE (binding stack, events per field per timestamp, loop cutting), six field-type disagreements, and a non-reciprocal sheen form in common use.</p>
+<h2>Contributions</h2>
+<ul>
+<li>A Lean 4 model of X3D event cascades, bindable stacks and TimeSensor timing, with proofs that hold for every firing order the spec allows.</li>
+<li>Schema facts decided over generated tables: 266 standard nodes and 299 X_ITE nodes, six exact disagreements, ROUTE-table soundness for x3d.wgpu.</li>
+<li>A differential oracle and its results on two browsers, with a fix and regression tests for one.</li>
+<li>Proofs for the Transform factorisation and BRDF reciprocity, including an exact defect formula for one-direction sheen scaling.</li>
+<li>A loom graph that links each theorem to spec clauses, nodes, fields, code and tests.</li>
+<li>This lab, as an executable artefact: monitors derived from the theorems, live against a real browser, with mutants that measure what each monitor kills.</li>
+</ul>
+<h2>Research questions</h2>
+<ul>
+<li>Can a proved model of a 3D standard's semantics find real defects in mature implementations? (So far: yes, in two.)</li>
+<li>Where the standard is silent, such as fan-in order or the loop rule, can proofs tell harmless freedom from behaviour content authors can see?</li>
+<li>What does formalisation cost, in proof lines and hours per clause, and which clauses repay it?</li>
+</ul>
+<h2>Evaluation plan</h2>
+<ul>
+<li>Run the oracle against X_ITE, X3DOM, FreeWRL, Castle Game Engine and x3d.wgpu; report every disagreement and whether each maintainer confirmed it.</li>
+<li>Mutation score: the mutants in this lab and more, per monitor. Which theorems kill which faults? The binding lab already shows one that only replay catches.</li>
+<li>Proof effort per clause, build time (about 18 s clean), and how stable the proofs stay as Lean and the spec change.</li>
+</ul>
+<h2>Threats to validity</h2>
+<ul>
+<li>Model fidelity: the Lean model is our reading of the prose. Disagreements need a check against the spec text, as done here for three of six.</li>
+<li>This page checks the theorems' statements with JavaScript transcriptions of the Lean definitions, not with Lean itself. The package's own oracle runs the Lean code.</li>
+<li>X_ITE is observed through its scripting interface, at one version, in one browser engine.</li>
+</ul>
+<h2>Before submitting</h2>
+<p>Report the X_ITE binding and event-count issues upstream and ask the X3D working group about the loop rule. Confirm the three open schema disagreements. Extend the oracle to a second JavaScript browser. Likely homes: the ACM Web3D symposium for the X3D audience, or a formal-methods venue such as CPP or ITP for the proof side.</p></div></main>
+<footer class="band"><div class="wrap">
+<span>x3d.lean: machine-checked X3D for the x3d.ai framework</span>
+<a href="https://github.com/hagopjay/x3d.lean">Source</a>
+<a href="https://github.com/hagopjay/x3d.lean/blob/main/findings/README.md">Findings</a>
+<span>Lean 4.34.0 · X_ITE 16.9.1 · ISO/IEC 19775-1</span>
+</div></footer>
+
+</body>
+</html>

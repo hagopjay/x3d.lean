@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Theorem explorer · x3d.lean</title>
+<meta name="description" content="Every theorem in the x3d.lean model of X3D, with its statement, clause, axioms and proof.">
+<meta property="og:title" content="Theorem explorer · x3d.lean">
+<meta property="og:description" content="Every theorem in the x3d.lean model of X3D, with its statement, clause, axioms and proof.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='3' y='3' width='10' height='10' transform='rotate(45 8 8)' fill='%23ffe600' stroke='%23111' stroke-width='1.6'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<nav class="site band" aria-label="Site"><div class="wrap">
+<a class="brand" href="../"><i aria-hidden="true"></i>x3d.lean</a>
+<a class="n" href="../">Overview</a>
+<a class="n" href="../lab/">Proof lab</a>
+<a class="n" href="../mcp/">MCP demo</a>
+<a class="n" href="../theorems/" aria-current=page>Theorems</a>
+<a class="n" href="../#findings">Findings</a>
+<a class="n" href="../prior-art/">Prior art</a>
+<a class="n" href="../paper/">Paper</a>
+<a class="n" href="../evaluation.html">Evaluation</a>
+<a class="n gh" href="https://github.com/hagopjay/x3d.lean">GitHub</a>
+</div></nav>
+<main class="band"><div class="wrap" style="padding-top:34px">
+ <p class="kick">Explorer</p>
+ <h1 style="font-size:clamp(30px,4vw,46px)">72 theorems, and what they guard</h1>
+ <p class="lede" style="margin-top:12px">Every theorem in <code>X3DSpec</code>, as Lean exported it: the statement, the clause it formalises, the axioms the proof rests on, and the findings it states or guards. Click a node in the graph or a row in the list.</p>
+ <div class="split" style="margin-top:24px">
+  <div>
+   <div class="stage" id="stage"><x3d-canvas id="x3d" splashScreen="false" contextMenu="false" notifications="false" timings="false" contentScale="auto"></x3d-canvas>
+    <div class="cap"><span><span class="dot" style="background:#ffe600;border:1px solid #111"></span>spec clause</span><span><span class="dot" style="background:#c4261b"></span>finding</span><span><b>large</b> module · <b>small</b> theorem</span></div>
+   </div>
+   <div class="cta" style="margin-top:10px"><button class="btn" id="spin" type="button" aria-pressed="false">Turn the graph</button><span class="note" id="legend" style="align-self:center"></span></div>
+  </div>
+  <aside class="panel" id="detail" aria-live="polite"><p class="note">Pick a node to read it.</p></aside>
+ </div>
+ <section style="padding-top:34px">
+  <div class="cta" style="margin-top:0;align-items:center">
+   <label for="q" class="note">Search</label><input type="search" id="q" placeholder="name, statement or clause" style="flex:1;min-width:220px">
+   <label for="mod" class="note">Module</label><select id="mod"><option value="">All modules</option></select>
+  </div>
+  <p class="note" id="count" style="margin-top:10px"></p>
+  <div class="tbl"><table><thead><tr><th>Theorem</th><th>Statement</th><th>Clause</th></tr></thead><tbody id="rows"></tbody></table></div>
+ </section>
+</div></main>
+
+<footer class="band"><div class="wrap">
+<span>x3d.lean: machine-checked X3D for the x3d.ai framework</span>
+<a href="https://github.com/hagopjay/x3d.lean">Source</a>
+<a href="https://github.com/hagopjay/x3d.lean/blob/main/findings/README.md">Findings</a>
+<span>Lean 4.34.0 · X_ITE 16.9.1 · ISO/IEC 19775-1</span>
+</div></footer>
+<script src="https://cdn.jsdelivr.net/npm/x_ite@16.9.1/dist/x_ite.min.js"></script>
+<script src="../assets/graph.js"></script>
+<script src="../assets/theorems.js"></script>
+</body>
+</html>

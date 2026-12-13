@@ -1,0 +1,1053 @@
+[
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ (routes : List X3D.Route) (ev : List Nat), X3D.Inv routes ev (X3D.init routes ev)",
+  "name": "X3D.Inv.init",
+  "module": "X3DSpec.Events.Cascade",
+  "doc": "",
+  "clauses": [],
+  "axioms": [],
+  "src": "X3DSpec/Events/Cascade.lean#L67"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {start p r now : Nat}, start ≤ p → p ≤ r → r ≤ now → X3D.Time.elapsed start p r now = now - start - (r - p)",
+  "name": "X3D.Time.elapsed_after",
+  "module": "X3DSpec.Events.Time",
+  "doc": "After resuming it runs at full speed again, offset by the whole pause. [19775-1 8.4.1] ",
+  "clauses": [
+   "8.4.1"
+  ],
+  "axioms": [
+   "propext",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/Events/Time.lean#L27"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {α : Type} [inst : DecidableEq α] {s : List α} {n : α}, s.head? = some n → X3D.setBind s n true = (s, [])",
+  "name": "X3D.setBind_rebind",
+  "module": "X3DSpec.Events.Bindable",
+  "doc": "Binding the bound node again sends nothing (the audit's \"binding it again changes nothing\"). [19775-1 7.2.2] ",
+  "clauses": [
+   "7.2.2"
+  ],
+  "axioms": [
+   "propext"
+  ],
+  "src": "X3DSpec/Events/Bindable.lean#L50"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {s s' : X3DSpec.MCP.Scene} {a b : Nat},\n  X3DSpec.MCP.Closed s → X3DSpec.MCP.addRoute s a b = some s' → X3DSpec.MCP.Closed s'",
+  "name": "X3DSpec.MCP.addRoute_closed",
+  "module": "X3DSpec.MCP.SceneOps",
+  "doc": "",
+  "clauses": [],
+  "axioms": [
+   "propext",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/MCP/SceneOps.lean#L198"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {s s' : X3DSpec.MCP.Scene} {n name : Nat},\n  X3DSpec.MCP.Closed s → X3DSpec.MCP.defNode s n name = some s' → X3DSpec.MCP.Closed s'",
+  "name": "X3DSpec.MCP.defNode_closed",
+  "module": "X3DSpec.MCP.SceneOps",
+  "doc": "",
+  "clauses": [],
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/MCP/SceneOps.lean#L172"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {routes : List X3D.Route} {ev : List Nat} {s : X3D.State},\n  X3D.Run (X3D.init routes ev) s →\n    X3D.Terminal s → ∀ (q : X3D.Route), q ∈ routes → (q ∈ s.remaining ↔ ¬X3D.Reach routes ev q.src)",
+  "name": "X3D.terminal_fired_iff",
+  "module": "X3DSpec.Events.Cascade",
+  "doc": "And which ROUTEs fired: exactly those whose source is reachable. [19775-1 4.4.8.3] ",
+  "clauses": [
+   "4.4.8.3"
+  ],
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/Events/Cascade.lean#L121"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "X3DSpec.MCP.removeNode X3DSpec.MCP.shared 0 = none",
+  "name": "X3DSpec.MCP.fixed_remove_refuses_shared",
+  "module": "X3DSpec.MCP.SceneOps",
+  "doc": "The fixed `remove_node` refuses to strand a USE. ",
+  "clauses": [],
+  "axioms": [
+   "propext",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/MCP/SceneOps.lean#L225"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {α : Type} [inst : DecidableEq α] {s : List α} {n m : α},\n  s.head? = some m → n ≠ m → (X3D.setBind s n false).fst.head? = some m ∧ (X3D.setBind s n false).snd = []",
+  "name": "X3D.setBind_false_below",
+  "module": "X3DSpec.Events.Bindable",
+  "doc": "Unbinding a node that is not on top changes nothing anyone can see. [19775-1 7.2.2] ",
+  "clauses": [
+   "7.2.2"
+  ],
+  "axioms": [
+   "propext"
+  ],
+  "src": "X3DSpec/Events/Bindable.lean#L57"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "¬X3DSpec.MCP.Acyclic (X3DSpec.MCP.addChildNow X3DSpec.MCP.nested 0 0)",
+  "name": "X3DSpec.MCP.add_child_self",
+  "module": "X3DSpec.MCP.SceneOps",
+  "doc": "",
+  "clauses": [],
+  "axioms": [
+   "propext",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/MCP/SceneOps.lean#L99"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {s s' : X3DSpec.MCP.Scene} {n : Nat},\n  X3DSpec.MCP.removeNode s n = some s' →\n    ∀ (r : Nat × Nat), r ∈ s.routes → r ∈ s'.routes ∨ r ∈ X3DSpec.MCP.droppedRoutes s n",
+  "name": "X3DSpec.MCP.removeNode_receipt",
+  "module": "X3DSpec.MCP.SceneOps",
+  "doc": "What `removeNode` dropped is exactly the ROUTEs that touched the node. ",
+  "clauses": [],
+  "axioms": [
+   "propext",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/MCP/SceneOps.lean#L160"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "X3D.Schema.badRouteEntries = []",
+  "name": "X3D.Schema.rust_route_table_sound",
+  "module": "X3DSpec.Schema.Facts",
+  "doc": "Every entry of x3d.wgpu's ROUTE type table (`parse::field_type`, 30 entries,\nfour of them wildcards over every node) matches the standard. [19775-1 4.4.8.2] ",
+  "clauses": [
+   "4.4.8.2"
+  ],
+  "axioms": [
+   "propext"
+  ],
+  "src": "X3DSpec/Schema/Facts.lean#L39"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {cycle e : Nat}, 0 < cycle → 0 < e → (X3D.Time.fracNum cycle e = cycle ↔ e % cycle = 0)",
+  "name": "X3D.Time.frac_eq_one_iff",
+  "module": "X3DSpec.Events.Time",
+  "doc": "It is exactly 1 at the end of each cycle, and only there. [19775-1 8.4.1] ",
+  "clauses": [
+   "8.4.1"
+  ],
+  "axioms": [
+   "propext",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/Events/Time.lean#L46"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {start p r a b : Nat}, start ≤ p → p ≤ a → a ≤ b → b ≤ r → X3D.Time.elapsed start p r a = X3D.Time.elapsed start p r b",
+  "name": "X3D.Time.elapsed_frozen",
+  "module": "X3DSpec.Events.Time",
+  "doc": "While paused, `elapsedTime` stands still. [19775-1 8.4.1] ",
+  "clauses": [
+   "8.4.1"
+  ],
+  "axioms": [
+   "propext",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/Events/Time.lean#L22"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "X3D.Schema.badBindables = []",
+  "name": "X3D.Schema.bindables_have_interface",
+  "module": "X3DSpec.Schema.Facts",
+  "doc": "[19775-1 7.2.2] ",
+  "clauses": [
+   "7.2.2"
+  ],
+  "axioms": [],
+  "src": "X3DSpec/Schema/Facts.lean#L22"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {start p r a b : Nat}, p ≤ r → start ≤ p → a ≤ b → X3D.Time.elapsed start p r a ≤ X3D.Time.elapsed start p r b",
+  "name": "X3D.Time.elapsed_mono",
+  "module": "X3DSpec.Events.Time",
+  "doc": "`elapsedTime` never goes backwards. [19775-1 8.4.1] ",
+  "clauses": [
+   "8.4.1"
+  ],
+  "axioms": [
+   "propext",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/Events/Time.lean#L17"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {α : Type} [inst : Lean.Grind.CommRing α] (p q : X3D.Math.Quat α), p.dot q.neg = -p.dot q",
+  "name": "X3D.Math.dot_neg",
+  "module": "X3DSpec.Math.Quaternion",
+  "doc": "After the flip, the two keys are on the same side: dot(p, −q) = −dot(p, q). ",
+  "clauses": [],
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/Math/Quaternion.lean#L82"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {s : X3DSpec.MCP.Scene} {n x : Nat}, x ∈ s.names → ¬x ∈ s.namesOf n → x ∈ (X3DSpec.MCP.removeNodeNow s n).names",
+  "name": "X3DSpec.MCP.mem_names_remove",
+  "module": "X3DSpec.MCP.SceneOps",
+  "doc": "A name survives removing node `n` unless it was one of `n`'s. ",
+  "clauses": [],
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/MCP/SceneOps.lean#L137"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {α : Type} [inst : Lean.Grind.Field α] (sqrt E : α → α) (pi a2 ca2 nh nl nv f diff fc m sh sd : α),\n  X3D.Math.withSheen sqrt E pi a2 ca2 nh nl nv f diff fc m sh sd -\n      X3D.Math.withSheen sqrt E pi a2 ca2 nh nv nl f diff fc m sh sd =\n    (1 - fc) * ((1 - f) * diff / pi + X3D.Math.ggxDV sqrt pi a2 nh nl nv * f) * m * (E nl - E nv)",
+  "name": "X3D.Math.withSheen_defect",
+  "module": "X3DSpec.Math.BRDF",
+  "doc": "**The reciprocity defect, exactly.** Swapping l and v changes the result by\n(1 − fc)·base·m·(E(n·l) − E(n·v)). It is zero only when the albedo table gives\nthe same value for both angles, so the path tracer's sheen is not reciprocal. ",
+  "clauses": [],
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/Math/BRDF.lean#L62"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {α : Type} [inst : DecidableEq α] (s : List α) (n : α) (b : Bool),\n  have r := X3D.setBind s n b;\n  (r.snd = [] ↔ s.head? = r.fst.head?) ∧\n    r.snd.length ≤ 2 ∧\n      (∀ (m : α), (m, true) ∈ r.snd → r.fst.head? = some m) ∧ ∀ (m : α), (m, false) ∈ r.snd → s.head? = some m",
+  "name": "X3D.setBind_events",
+  "module": "X3DSpec.Events.Bindable",
+  "doc": "[19775-1 7.2.2] ",
+  "clauses": [
+   "7.2.2"
+  ],
+  "axioms": [
+   "propext",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/Events/Bindable.lean#L42"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {α : Type} [inst : Lean.Grind.CommRing α] (q : X3D.Math.Quat α) (i j : Fin 3),\n  X3D.Math.rot q.neg i j = X3D.Math.rot q i j",
+  "name": "X3D.Math.rot_neg",
+  "module": "X3DSpec.Math.Quaternion",
+  "doc": "q and −q are the same rotation, so slerp's \"flip to the shorter arc\" never\nchanges the end orientation, only the path. ",
+  "clauses": [],
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/Math/Quaternion.lean#L78"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {α : Type} [inst : DecidableEq α] {s : List α}, s.Nodup → ∀ (evs : List (α × Bool)), (X3D.replay s evs).fst.Nodup",
+  "name": "X3D.replay_nodup",
+  "module": "X3DSpec.Events.Bindable",
+  "doc": "[19775-1 7.2.2] ",
+  "clauses": [
+   "7.2.2"
+  ],
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/Events/Bindable.lean#L75"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "X3D.Schema.unknownSupportNames = [\"InstancedShapes\", \"ROUTE\", \"ProtoInstance\"]",
+  "name": "X3D.Schema.unknown_support_names",
+  "module": "X3DSpec.Schema.Facts",
+  "doc": "**Finding.** `support.rs` names exactly one node that neither encoding\ndefines: the project's own `InstancedShapes`. X_ITE ships the same idea as\n`InstancedShape` (singular), so that X_ITE scene is skipped here. (ROUTE and\nProtoInstance are statements, listed on purpose.) ",
+  "clauses": [],
+  "axioms": [],
+  "src": "X3DSpec/Schema/Facts.lean#L50"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {routes : List X3D.Route} {ev : List Nat} {s : X3D.State},\n  X3D.Inv routes ev s → ∀ (x : Nat), x ∈ s.events → X3D.Reach routes ev x",
+  "name": "X3D.Inv.sound",
+  "module": "X3DSpec.Events.Cascade",
+  "doc": "",
+  "clauses": [],
+  "axioms": [],
+  "src": "X3DSpec/Events/Cascade.lean#L61"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "¬X3DSpec.MCP.Closed (X3DSpec.MCP.removeNodeNow X3DSpec.MCP.animated 2)",
+  "name": "X3DSpec.MCP.remove_breaks_closure",
+  "module": "X3DSpec.MCP.SceneOps",
+  "doc": "Removing a node a ROUTE points at leaves the ROUTE behind. ",
+  "clauses": [],
+  "axioms": [
+   "propext",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/MCP/SceneOps.lean#L74"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "X3D.Schema.badFieldsOf = []",
+  "name": "X3D.Schema.rust_fields_of_sound",
+  "module": "X3DSpec.Schema.Facts",
+  "doc": "Every field x3d.wgpu exposes to Scripts (`access::fields_of`,\n`sound::LIVE_FIELDS`, 98 entries) exists on the nodes it stands for, with the\nstandard's type. [19775-1 4.4.2.2] ",
+  "clauses": [
+   "4.4.2.2"
+  ],
+  "axioms": [],
+  "src": "X3DSpec/Schema/Facts.lean#L44"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "Option.map (fun s => decide (X3DSpec.MCP.Closed s))\n      (X3DSpec.MCP.defNodeNow (X3DSpec.MCP.removeNodeNow X3DSpec.MCP.animated 2) 3 12) =\n    some true ∧\n  X3DSpec.MCP.animated.resolve 12 = some 2 ∧\n    ((X3DSpec.MCP.defNodeNow (X3DSpec.MCP.removeNodeNow X3DSpec.MCP.animated 2) 3 12).bind fun x => x.resolve 12) =\n      some 3",
+  "name": "X3DSpec.MCP.remove_then_reuse_retargets",
+  "module": "X3DSpec.MCP.SceneOps",
+  "doc": "Worse: the freed name can be given to a new node (3), and the stale ROUTE now drives\nit. The scene is closed again, so no validator can see that the ROUTE changed target. ",
+  "clauses": [],
+  "axioms": [
+   "propext",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/MCP/SceneOps.lean#L78"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {α : Type} [inst : Lean.Grind.Field α] (sqrt : α → α) (pi a2 ca2 nh nl nv f diff fc : α),\n  X3D.Math.baseCoat sqrt pi a2 ca2 nh nl nv f diff fc = X3D.Math.baseCoat sqrt pi a2 ca2 nh nv nl f diff fc",
+  "name": "X3D.Math.baseCoat_reciprocal",
+  "module": "X3DSpec.Math.BRDF",
+  "doc": "**Without sheen, the BRDF is reciprocal.** ",
+  "clauses": [],
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/Math/BRDF.lean#L49"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {α : Type} [inst : Lean.Grind.Field α] (nl nv : α), X3D.Math.sheenDen nl nv = X3D.Math.sheenDen nv nl",
+  "name": "X3D.Math.sheenDen_symm",
+  "module": "X3DSpec.Math.BRDF",
+  "doc": "",
+  "clauses": [],
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/Math/BRDF.lean#L32"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {routes : List X3D.Route} {ev : List Nat} {s : X3D.State},\n  X3D.Inv routes ev s → ∀ (r : X3D.Route), r ∈ routes → r ∈ s.remaining ∨ r.src ∈ s.events",
+  "name": "X3D.Inv.srcs",
+  "module": "X3DSpec.Events.Cascade",
+  "doc": "",
+  "clauses": [],
+  "axioms": [],
+  "src": "X3DSpec/Events/Cascade.lean#L65"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ (s : X3D.State), X3D.Terminal (X3D.cascade s)",
+  "name": "X3D.cascade_terminal",
+  "module": "X3DSpec.Events.Cascade",
+  "doc": "",
+  "clauses": [],
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/Events/Cascade.lean#L154"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {α : Type} [inst : Lean.Grind.CommRing α] (t c : X3D.Math.V3 α) (R SR S SRi : X3D.Math.M3 α) (p : X3D.Math.V3 α),\n  X3D.Math.codeTransform t c R SR S SRi p = X3D.Math.specTransform t c R SR S SRi p",
+  "name": "X3D.Math.code_eq_spec",
+  "module": "X3DSpec.Math.Transform",
+  "doc": "The fused translation in `Trs::matrix` is exactly the spec's T·C. [19775-1 10.4.4] ",
+  "clauses": [
+   "10.4.4"
+  ],
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/Math/Transform.lean#L44"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {s u : X3D.State}, X3D.Run s u → u.remaining.length ≤ s.remaining.length",
+  "name": "X3D.Run.steps_le",
+  "module": "X3DSpec.Events.Cascade",
+  "doc": "However the ROUTEs are scheduled, a run takes at most one step per ROUTE. [19775-1 4.4.8.3] ",
+  "clauses": [
+   "4.4.8.3"
+  ],
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/Events/Cascade.lean#L54"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {cycle e : Nat}, 0 < cycle → X3D.Time.fracNum cycle e ≤ cycle",
+  "name": "X3D.Time.frac_le_one",
+  "module": "X3DSpec.Events.Time",
+  "doc": "The fraction stays in [0, 1]. [19775-1 8.4.1] ",
+  "clauses": [
+   "8.4.1"
+  ],
+  "axioms": [
+   "propext",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/Events/Time.lean#L36"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "Option.map (fun s => (decide (X3DSpec.MCP.Closed s), s.routes)) (X3DSpec.MCP.removeNode X3DSpec.MCP.animated 2) =\n  some (true, [(10, 11)])",
+  "name": "X3DSpec.MCP.fixed_remove_on_animated",
+  "module": "X3DSpec.MCP.SceneOps",
+  "doc": "The fixed `remove_node` on the scene that broke the old one: Box1's ROUTE goes with it,\nand the scene stays closed. ",
+  "clauses": [],
+  "axioms": [
+   "propext",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/MCP/SceneOps.lean#L220"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "X3DSpec.MCP.Closed X3DSpec.MCP.animated",
+  "name": "X3DSpec.MCP.animated_closed",
+  "module": "X3DSpec.MCP.SceneOps",
+  "doc": "",
+  "clauses": [],
+  "axioms": [
+   "propext",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/MCP/SceneOps.lean#L71"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {α : Type} [inst : DecidableEq α] (old new : Option α),\n  (X3D.boundEvents old new = [] ↔ old = new) ∧\n    (X3D.boundEvents old new).length ≤ 2 ∧\n      (∀ (m : α), (m, true) ∈ X3D.boundEvents old new → new = some m) ∧\n        ∀ (m : α), (m, false) ∈ X3D.boundEvents old new → old = some m",
+  "name": "X3D.boundEvents_spec",
+  "module": "X3DSpec.Events.Bindable",
+  "doc": "No change of bound node, no events. A change: at most one `isBound FALSE`,\nto the old top, and at most one `isBound TRUE`, to the new top. [19775-1 7.2.2] ",
+  "clauses": [
+   "7.2.2"
+  ],
+  "axioms": [
+   "propext",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/Events/Bindable.lean#L34"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∃ s₁ s₂,\n  X3D.VStep X3D.fanIn s₁ ∧\n    X3D.VStep s₁ { remaining := [], events := (2, 20) :: s₁.events } ∧\n      X3D.VStep X3D.fanIn s₂ ∧\n        X3D.VStep s₂ { remaining := [], events := (2, 10) :: s₂.events } ∧\n          { remaining := [], events := (2, 20) :: s₁.events }.val 2 ≠\n            { remaining := [], events := (2, 10) :: s₂.events }.val 2",
+  "name": "X3D.fan_in_order_dependent",
+  "module": "X3DSpec.Events.Cascade",
+  "doc": "**Fan-in is order-dependent.** Two legal schedules of the same timestamp\nleave field C with different values. 19775-1 leaves the order open, so two\nconforming browsers can disagree here, and a test that expects one value is\ntesting the browser, not the standard. [19775-1 4.4.8.3] ",
+  "clauses": [
+   "4.4.8.3"
+  ],
+  "axioms": [
+   "propext"
+  ],
+  "src": "X3DSpec/Events/Cascade.lean#L201"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {cycle e : Nat}, 0 < cycle → 0 < e → X3D.Time.fracNum cycle (e + cycle) = X3D.Time.fracNum cycle e",
+  "name": "X3D.Time.frac_periodic",
+  "module": "X3DSpec.Events.Time",
+  "doc": "A looping sensor repeats: one cycle later, the same fraction. [19775-1 8.4.1] ",
+  "clauses": [
+   "8.4.1"
+  ],
+  "axioms": [
+   "propext",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/Events/Time.lean#L73"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {α : Type} [inst : Lean.Grind.CommRing α] (p q : X3D.Math.Quat α) (i j : Fin 3),\n  X3D.Math.rot (p.mul q) i j = X3D.Math.mmul (X3D.Math.rot p) (X3D.Math.rot q) i j",
+  "name": "X3D.Math.rot_mul",
+  "module": "X3DSpec.Math.Quaternion",
+  "doc": "Composing rotations is multiplying quaternions: R(pq) = R(p)·R(q).\nThis is why the Transform stack may multiply quaternions instead of matrices. ",
+  "clauses": [],
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/Math/Quaternion.lean#L64"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ (routes : List X3D.Route) (ev : List Nat), (X3D.cascade (X3D.init routes ev)).fired.length ≤ routes.length",
+  "name": "X3D.fired_le_routes",
+  "module": "X3DSpec.Events.Cascade",
+  "doc": "H1 again, now for any scheduler: at most one firing per ROUTE. [19775-1 4.4.8.3] ",
+  "clauses": [
+   "4.4.8.3"
+  ],
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/Events/Cascade.lean#L165"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "X3D.Schema.badDefaults X3D.Schema.web3d = []",
+  "name": "X3D.Schema.web3d_defaults_in_range",
+  "module": "X3DSpec.Schema.Facts",
+  "doc": "2,285 Web3D fields carry ranges; no default breaks its own range. [19775-1 5.1] ",
+  "clauses": [
+   "5.1"
+  ],
+  "axioms": [],
+  "src": "X3DSpec/Schema/Facts.lean#L14"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {routes : List X3D.Route} {ev : List Nat} {s : X3D.State},\n  X3D.Inv routes ev s → ∀ (r : X3D.Route), r ∈ routes → r ∈ s.remaining ∨ r.dst ∈ s.events",
+  "name": "X3D.Inv.delivers",
+  "module": "X3DSpec.Events.Cascade",
+  "doc": "",
+  "clauses": [],
+  "axioms": [],
+  "src": "X3DSpec/Events/Cascade.lean#L64"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {α : Type} [inst : Lean.Grind.CommRing α] (q : X3D.Math.Quat α) (i j : Fin 3),\n  X3D.Math.mmul (X3D.Math.rot q) (X3D.Math.transpose (X3D.Math.rot q)) i j = if i = j then q.norm2 * q.norm2 else 0",
+  "name": "X3D.Math.rot_orthogonal",
+  "module": "X3DSpec.Math.Quaternion",
+  "doc": "R(q)·R(q)ᵀ = |q|⁴·I: a unit quaternion gives an orthogonal matrix. ",
+  "clauses": [],
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/Math/Quaternion.lean#L68"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "X3D.Schema.diffs =\n  [X3D.Schema.Diff.type X3D.Schema.N.BufferAudioSource X3D.Schema.N.loopEnd X3D.Schema.FType.SFTime\n      X3D.Schema.FType.SFFloat,\n    X3D.Schema.Diff.type X3D.Schema.N.BufferAudioSource X3D.Schema.N.loopStart X3D.Schema.FType.SFTime\n      X3D.Schema.FType.SFFloat,\n    X3D.Schema.Diff.access X3D.Schema.N.InlineGeometry X3D.Schema.N.smooth X3D.Schema.Access.inputOutput\n      X3D.Schema.Access.initializeOnly,\n    X3D.Schema.Diff.type X3D.Schema.N.OrthoViewpoint X3D.Schema.N.fieldOfView X3D.Schema.FType.SFVec4f\n      X3D.Schema.FType.MFFloat,\n    X3D.Schema.Diff.type X3D.Schema.N.ParticleSystem X3D.Schema.N.particleLifetime X3D.Schema.FType.SFTime\n      X3D.Schema.FType.SFFloat,\n    X3D.Schema.Diff.access X3D.Schema.N.RenderedTexture X3D.Schema.N.height X3D.Schema.Access.inputOutput\n      X3D.Schema.Access.initializeOnly]",
+  "name": "X3D.Schema.encodings_disagree_exactly",
+  "module": "X3DSpec.Schema.Facts",
+  "doc": "**Interop finding.** X_ITE 16.9.1 and Web3D's x3d.py 4.0.65.8 disagree on\nexactly these six fields (out of every field both declare). ",
+  "clauses": [],
+  "axioms": [],
+  "src": "X3DSpec/Schema/Facts.lean#L29"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {α : Type} [inst : Lean.Grind.CommRing α] (f g : X3D.Math.Aff α) (v : X3D.Math.V3 α),\n  (f.comp g).apply v = f.apply (g.apply v)",
+  "name": "X3D.Math.comp_apply",
+  "module": "X3DSpec.Math.Transform",
+  "doc": "",
+  "clauses": [],
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/Math/Transform.lean#L30"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {α : Type} [inst : Lean.Grind.Field α] (sqrt : α → α) (pi a2 nh nl nv : α),\n  X3D.Math.ggxDV sqrt pi a2 nh nl nv = X3D.Math.ggxDV sqrt pi a2 nh nv nl",
+  "name": "X3D.Math.ggxDV_symm",
+  "module": "X3DSpec.Math.BRDF",
+  "doc": "",
+  "clauses": [],
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/Math/BRDF.lean#L28"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {α : Type} [inst : DecidableEq α] {s : List α}, s.Nodup → ∀ (n : α) (b : Bool), (X3D.setBind s n b).fst.Nodup",
+  "name": "X3D.setBind_nodup",
+  "module": "X3DSpec.Events.Bindable",
+  "doc": "[19775-1 7.2.2] ",
+  "clauses": [
+   "7.2.2"
+  ],
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/Events/Bindable.lean#L24"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {s s' : X3DSpec.MCP.Scene} {u name : Nat},\n  X3DSpec.MCP.Closed s → X3DSpec.MCP.useNode s u name = some s' → X3DSpec.MCP.Closed s'",
+  "name": "X3DSpec.MCP.useNode_closed",
+  "module": "X3DSpec.MCP.SceneOps",
+  "doc": "",
+  "clauses": [],
+  "axioms": [
+   "propext",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/MCP/SceneOps.lean#L208"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "X3DSpec.MCP.Acyclic X3DSpec.MCP.nested ∧ ¬X3DSpec.MCP.Acyclic (X3DSpec.MCP.addChildNow X3DSpec.MCP.nested 1 0)",
+  "name": "X3DSpec.MCP.add_child_makes_cycle",
+  "module": "X3DSpec.MCP.SceneOps",
+  "doc": "",
+  "clauses": [],
+  "axioms": [
+   "propext",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/MCP/SceneOps.lean#L98"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {α : Type} [inst : Lean.Grind.CommRing α] (q : X3D.Math.Quat α) (i j : Fin 3),\n  X3D.Math.rot q.conj i j = X3D.Math.transpose (X3D.Math.rot q) i j",
+  "name": "X3D.Math.rot_conj",
+  "module": "X3DSpec.Math.Quaternion",
+  "doc": "R(q*) = R(q)ᵀ, so `scaleOrientation.inverse()` in `Trs::matrix` is the\ntranspose the spec's −SR stands for (for a unit q, q* = q⁻¹). ",
+  "clauses": [],
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/Math/Quaternion.lean#L73"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {P : Fin 3 → Prop}, P 0 → P 1 → P 2 → ∀ (i : Fin 3), P i",
+  "name": "X3D.Math.fin3_all",
+  "module": "X3DSpec.Math.Quaternion",
+  "doc": "",
+  "clauses": [],
+  "axioms": [
+   "propext"
+  ],
+  "src": "X3DSpec/Math/Quaternion.lean#L50"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {cycle e : Nat}, 0 < e → 0 < X3D.Time.fracNum cycle e",
+  "name": "X3D.Time.frac_pos",
+  "module": "X3DSpec.Events.Time",
+  "doc": "After the start it is never 0. [19775-1 8.4.1] ",
+  "clauses": [
+   "8.4.1"
+  ],
+  "axioms": [
+   "propext",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/Events/Time.lean#L42"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {α : Type} [inst : Lean.Grind.CommRing α] (p q : X3D.Math.Quat α), (p.mul q).norm2 = p.norm2 * q.norm2",
+  "name": "X3D.Math.norm2_mul",
+  "module": "X3DSpec.Math.Quaternion",
+  "doc": "|pq|² = |p|²|q|² (Euler's four-square identity): products of unit quaternions stay unit. ",
+  "clauses": [],
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/Math/Quaternion.lean#L31"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ (s : X3D.State), X3D.Run s (X3D.cascade s)",
+  "name": "X3D.cascade_run",
+  "module": "X3DSpec.Events.Cascade",
+  "doc": "",
+  "clauses": [],
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/Events/Cascade.lean#L146"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {routes : List X3D.Route} {ev : List Nat} {s : X3D.State},\n  X3D.Inv routes ev s → ∀ (r : X3D.Route), r ∈ s.remaining → r ∈ routes",
+  "name": "X3D.Inv.sub",
+  "module": "X3DSpec.Events.Cascade",
+  "doc": "",
+  "clauses": [],
+  "axioms": [],
+  "src": "X3DSpec/Events/Cascade.lean#L62"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ (routes : List X3D.Route) (ev : List Nat) (x : Nat),\n  x ∈ (X3D.cascade (X3D.init routes ev)).events ↔ X3D.Reach routes ev x",
+  "name": "X3D.cascade_events",
+  "module": "X3DSpec.Events.Cascade",
+  "doc": "The oracle's answer is the order-free one. [19775-1 4.4.8.3] ",
+  "clauses": [
+   "4.4.8.3"
+  ],
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/Events/Cascade.lean#L160"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {α : Type} [inst : DecidableEq α] (s : List α) (n : α), (X3D.setBind s n true).fst.head? = some n",
+  "name": "X3D.setBind_true_top",
+  "module": "X3DSpec.Events.Bindable",
+  "doc": "After `set_bind TRUE` the node is bound. [19775-1 7.2.2] ",
+  "clauses": [
+   "7.2.2"
+  ],
+  "axioms": [],
+  "src": "X3DSpec/Events/Bindable.lean#L30"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {s s' : X3DSpec.MCP.Scene} {n : Nat},\n  X3DSpec.MCP.Closed s → X3DSpec.MCP.removeNode s n = some s' → X3DSpec.MCP.Closed s'",
+  "name": "X3DSpec.MCP.removeNode_closed",
+  "module": "X3DSpec.MCP.SceneOps",
+  "doc": "",
+  "clauses": [],
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/MCP/SceneOps.lean#L146"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {routes : List X3D.Route} {ev : List Nat} {s t : X3D.State}, X3D.Inv routes ev s → X3D.Step s t → X3D.Inv routes ev t",
+  "name": "X3D.Inv.step",
+  "module": "X3DSpec.Events.Cascade",
+  "doc": "",
+  "clauses": [],
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/Events/Cascade.lean#L74"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {routes : List X3D.Route} {ev : List Nat} {s : X3D.State}, X3D.Inv routes ev s → ∀ (x : Nat), x ∈ ev → x ∈ s.events",
+  "name": "X3D.Inv.grow",
+  "module": "X3DSpec.Events.Cascade",
+  "doc": "",
+  "clauses": [],
+  "axioms": [],
+  "src": "X3DSpec/Events/Cascade.lean#L63"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {α : Type} [inst : Lean.Grind.Field α] (l v : Fin 3 → α),\n  l 0 * l 0 + l 1 * l 1 + l 2 * l 2 = 1 →\n    v 0 * v 0 + v 1 * v 1 + v 2 * v 2 = 1 →\n      v 0 * (l 0 + v 0) + v 1 * (l 1 + v 1) + v 2 * (l 2 + v 2) =\n        l 0 * (l 0 + v 0) + l 1 * (l 1 + v 1) + l 2 * (l 2 + v 2)",
+  "name": "X3D.Math.vh_eq_lh",
+  "module": "X3DSpec.Math.BRDF",
+  "doc": "The Fresnel argument: for unit l and v, v·(l+v) = l·(l+v), so v·h = l·h and\nSchlick's term is the same both ways round. ",
+  "clauses": [],
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/Math/BRDF.lean#L37"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "X3D.Schema.nameClashes = []",
+  "name": "X3D.Schema.no_name_clashes",
+  "module": "X3DSpec.Schema.Facts",
+  "doc": "No inputOutput field has a separately declared `set_` / `_changed` twin. [19775-1 4.4.2.2] ",
+  "clauses": [
+   "4.4.2.2"
+  ],
+  "axioms": [],
+  "src": "X3DSpec/Schema/Facts.lean#L25"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "Option.map (fun s => decide (X3DSpec.MCP.Closed s)) (X3DSpec.MCP.defNodeNow X3DSpec.MCP.animated 0 20) = some false",
+  "name": "X3DSpec.MCP.rename_breaks_closure",
+  "module": "X3DSpec.MCP.SceneOps",
+  "doc": "Renaming a DEF that a ROUTE uses leaves the ROUTE on the old name. ",
+  "clauses": [],
+  "axioms": [
+   "propext",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/MCP/SceneOps.lean#L85"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "X3DSpec.MCP.Closed X3DSpec.MCP.shared ∧ ¬X3DSpec.MCP.Closed (X3DSpec.MCP.removeNodeNow X3DSpec.MCP.shared 0)",
+  "name": "X3DSpec.MCP.remove_leaves_dangling_use",
+  "module": "X3DSpec.MCP.SceneOps",
+  "doc": "",
+  "clauses": [],
+  "axioms": [
+   "propext",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/MCP/SceneOps.lean#L92"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {α : Type} [inst : Lean.Grind.CommRing α] (k : α) (x y : X3D.Math.V3 α),\n  (k * x 0 - k * y 0) ^ 2 + (k * x 1 - k * y 1) ^ 2 + (k * x 2 - k * y 2) ^ 2 =\n    k ^ 2 * ((x 0 - y 0) ^ 2 + (x 1 - y 1) ^ 2 + (x 2 - y 2) ^ 2)",
+  "name": "X3D.Math.dist2_scale",
+  "module": "X3DSpec.Math.Transform",
+  "doc": "LOD under a uniform scale k (the second pass's fix): squared distances scale\nby k², so comparing `k²·d²` with `(k·range)²` is the same test as before scaling. [19775-1 10.4.2] ",
+  "clauses": [
+   "10.4.2"
+  ],
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/Math/Transform.lean#L58"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "X3D.Schema.bindables =\n  [\"Background\", \"Fog\", \"GeoViewpoint\", \"NavigationInfo\", \"OrthoViewpoint\", \"TextureBackground\", \"Viewpoint\"]",
+  "name": "X3D.Schema.bindables_are",
+  "module": "X3DSpec.Schema.Facts",
+  "doc": "Seven nodes take `set_bind` (the four binding stacks of 7.2.2), and each has\n`isBound : SFBool outputOnly` and `bindTime : SFTime outputOnly`. [19775-1 7.2.2] ",
+  "clauses": [
+   "7.2.2"
+  ],
+  "axioms": [],
+  "src": "X3DSpec/Schema/Facts.lean#L18"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {routes : List X3D.Route} {ev : List Nat} {s u : X3D.State}, X3D.Inv routes ev s → X3D.Run s u → X3D.Inv routes ev u",
+  "name": "X3D.Inv.run",
+  "module": "X3DSpec.Events.Cascade",
+  "doc": "",
+  "clauses": [],
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/Events/Cascade.lean#L97"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {α : Type} [inst : Lean.Grind.CommRing α] (t c : X3D.Math.V3 α) (R SR S SRi : X3D.Math.M3 α),\n  X3D.Math.specTransform t c R SR S SRi c = fun i => t i + c i",
+  "name": "X3D.Math.center_goes_to_t_plus_c",
+  "module": "X3DSpec.Math.Transform",
+  "doc": "The center is a fixed point of rotation and scale: it lands at t + c, whatever\nR, SR and S are. (\"rotation and scale about center\") [19775-1 10.4.4] ",
+  "clauses": [
+   "10.4.4"
+  ],
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/Math/Transform.lean#L51"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {α : Type} [inst : Lean.Grind.Field α] (sqrt E : α → α) (mn : α → α → α),\n  (∀ (a b : α), mn a b = mn b a) →\n    ∀ (pi a2 ca2 nh nl nv f diff fc m sh sd : α),\n      X3D.Math.withSheenKHR sqrt E mn pi a2 ca2 nh nl nv f diff fc m sh sd =\n        X3D.Math.withSheenKHR sqrt E mn pi a2 ca2 nh nv nl f diff fc m sh sd",
+  "name": "X3D.Math.withSheenKHR_reciprocal",
+  "module": "X3DSpec.Math.BRDF",
+  "doc": "",
+  "clauses": [],
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/Math/BRDF.lean#L76"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {routes : List X3D.Route} {ev : List Nat} {s : X3D.State},\n  X3D.Run (X3D.init routes ev) s → X3D.Terminal s → ∀ (x : Nat), x ∈ s.events ↔ X3D.Reach routes ev x",
+  "name": "X3D.terminal_events_eq_reach",
+  "module": "X3DSpec.Events.Cascade",
+  "doc": "**Order independence.** Every run that stops, whatever order it fired the\nROUTEs in, ends with exactly the reachable fields holding an event. [19775-1 4.4.8.3] ",
+  "clauses": [
+   "4.4.8.3"
+  ],
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/Events/Cascade.lean#L105"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {α : Type} [inst : Lean.Grind.CommRing α] (p q r : X3D.Math.Quat α), (p.mul q).mul r = p.mul (q.mul r)",
+  "name": "X3D.Math.mul_assoc",
+  "module": "X3DSpec.Math.Quaternion",
+  "doc": "",
+  "clauses": [],
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/Math/Quaternion.lean#L34"
+ },
+ {
+  "uses": [],
+  "status": "proved",
+  "statement": "∀ {s t : X3D.State}, X3D.Step s t → t.remaining.length < s.remaining.length",
+  "name": "X3D.Step.shrinks",
+  "module": "X3DSpec.Events.Cascade",
+  "doc": "",
+  "clauses": [],
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "src": "X3DSpec/Events/Cascade.lean#L46"
+ }
+]

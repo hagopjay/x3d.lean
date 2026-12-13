@@ -1,0 +1,22 @@
+<main class="band"><div class="wrap" style="padding-top:34px">
+ <p class="kick">Explorer</p>
+ <h1 style="font-size:clamp(30px,4vw,46px)">{{N_THEOREMS}} theorems, and what they guard</h1>
+ <p class="lede" style="margin-top:12px">Every theorem in <code>X3DSpec</code>, as Lean exported it: the statement, the clause it formalises, the axioms the proof rests on, and the findings it states or guards. Click a node in the graph or a row in the list.</p>
+ <div class="split" style="margin-top:24px">
+  <div>
+   <div class="stage" id="stage"><x3d-canvas id="x3d" splashScreen="false" contextMenu="false" notifications="false" timings="false" contentScale="auto"></x3d-canvas>
+    <div class="cap"><span><span class="dot" style="background:#ffe600;border:1px solid #111"></span>spec clause</span><span><span class="dot" style="background:#c4261b"></span>finding</span><span><b>large</b> module · <b>small</b> theorem</span></div>
+   </div>
+   <div class="cta" style="margin-top:10px"><button class="btn" id="spin" type="button" aria-pressed="false">Turn the graph</button><span class="note" id="legend" style="align-self:center"></span></div>
+  </div>
+  <aside class="panel" id="detail" aria-live="polite"><p class="note">Pick a node to read it.</p></aside>
+ </div>
+ <section style="padding-top:34px">
+  <div class="cta" style="margin-top:0;align-items:center">
+   <label for="q" class="note">Search</label><input type="search" id="q" placeholder="name, statement or clause" style="flex:1;min-width:220px">
+   <label for="mod" class="note">Module</label><select id="mod"><option value="">All modules</option></select>
+  </div>
+  <p class="note" id="count" style="margin-top:10px"></p>
+  <div class="tbl"><table><thead><tr><th>Theorem</th><th>Statement</th><th>Clause</th></tr></thead><tbody id="rows"></tbody></table></div>
+ </section>
+</div></main>

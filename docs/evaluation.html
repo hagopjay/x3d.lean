@@ -84,7 +84,7 @@ footer ol{padding-left:20px;max-width:none}footer li{margin:3px 0}
 <span class="tab">x3d.ai · Evaluation · cycle 2</span>
 <h1>Lean for x3d: the spec as checked code, and what it already found</h1>
 <p class="dek">Cycle 1 asked whether Lean fits. Cycle 2 built the bridge: an <b>x3d-spec</b> Lean package that loads the X3D object model from two independent encodings, proves the event model, transforms, quaternions and the path tracer's BRDF, and runs as an oracle against x3d.wgpu. Within a few hours it found <b>a real binding-stack bug</b>, <b>six fields where two X3D encodings disagree</b>, <b>a non-reciprocal BRDF in the ground-truth renderer</b>, and <b>a precise statement of where the standard leaves room for conforming browsers to disagree</b>.</p>
-<p class="by">For x3d.ai · 13 December 2026 · Lean 4.34.0, no Mathlib · package: <a href="../README.md">this repository</a> · fix: <a href="../findings/x3d-wgpu/fix-empty-bind-stack.patch">fix-empty-bind-stack.patch</a></p>
+<p class="by">For x3d.ai · 13 December 2026 · Lean 4.34.0, no Mathlib · package: <a href="https://github.com/hagopjay/x3d.lean/blob/main/README.md">this repository</a> · fix: <a href="https://github.com/hagopjay/x3d.lean/blob/main/findings/x3d-wgpu/fix-empty-bind-stack.patch">fix-empty-bind-stack.patch</a></p>
 
 <div class="kf">
 <div><span class="big">57</span><b>theorems, all proved</b>No <code>sorry</code>; standard axioms only; clean build about 18 s</div>
@@ -126,7 +126,7 @@ footer ol{padding-left:20px;max-width:none}footer li{margin:3px 0}
 <h2>What it found</h2>
 <div class="find"><h4>1. A binding-stack bug in x3d-scene, fixed and verified</h4>
 <p>Once the last Viewpoint is unbound, <code>Animation::bind</code> pushed Viewpoint 0 back onto the stack without announcing it. The next <code>set_bind</code> then sent <code>isBound FALSE</code> to a Viewpoint that was never re-bound. The smallest case is <code>set_bind FALSE</code> on V0 twice: x3d-scene sent FALSE both times. The proved model says every FALSE goes to the node that was on top (<code>X3D.setBind_events</code>). Of 5,000 random bind sequences, 632 disagreed, every one after the stack had been emptied.</p>
-<p>The fix is three lines in <code>runtime.rs</code>. With it, all 10,000 cases agree, the new regression test fails before the fix and passes after, and all 435 x3d-scene tests pass. clippy and fmt are clean. <a href="../findings/x3d-wgpu/fix-empty-bind-stack.patch">The patch</a> is against main 27370ab and hasn't been pushed.</p>
+<p>The fix is three lines in <code>runtime.rs</code>. With it, all 10,000 cases agree, the new regression test fails before the fix and passes after, and all 435 x3d-scene tests pass. clippy and fmt are clean. <a href="https://github.com/hagopjay/x3d.lean/blob/main/findings/x3d-wgpu/fix-empty-bind-stack.patch">The patch</a> is against main 27370ab and hasn't been pushed.</p>
 <p class="src">Found by the oracle. Theorem: Events/Bindable.lean. Test: <code>an_empty_binding_stack_sends_no_isbound_false</code>.</p></div>
 
 <div class="find"><h4>2. Two encodings of the X3D standard disagree on exactly six fields</h4>
@@ -266,7 +266,7 @@ x3d-oracle: 5000 cascade cases, 5000 bind cases, 0 disagreements      <span clas
 <section id="next">
 <h2>Next cycle</h2>
 <div class="tl">
-<div class="r"><b>This week</b><span><p><b>Land the patch</b> (<a href="../findings/x3d-wgpu/fix-empty-bind-stack.patch">fix-empty-bind-stack.patch</a>, which includes <code>oracle_cases.rs</code>). Add <code>x3d-spec</code> to the repo and run <code>lake build</code> plus the oracle in CI, so any change to the event code is diffed against the proved model.</p></span></div>
+<div class="r"><b>This week</b><span><p><b>Land the patch</b> (<a href="https://github.com/hagopjay/x3d.lean/blob/main/findings/x3d-wgpu/fix-empty-bind-stack.patch">fix-empty-bind-stack.patch</a>, which includes <code>oracle_cases.rs</code>). Add <code>x3d-spec</code> to the repo and run <code>lake build</code> plus the oracle in CI, so any change to the event code is diffed against the proved model.</p></span></div>
 <div><b>Next</b><span><p><b>Oracle coverage.</b> TimeSensor traces (f64 against exact ticks, within a tolerance); interpolator keys; <code>eventsProcessed</code> once per timestamp; the other three binding stacks once they exist in Rust.</p></span></div>
 <div><b>Next</b><span><p><b>Spec outreach.</b> Send findings 2 and 4 to Web3D and to X_ITE's maintainer. The <code>encodings_disagree_exactly</code> list is ready to file.</p></span></div>
 <div><b>Then</b><span><p><b>Aeneas</b> on <code>Animation::bind</code>, factored as a pure function, to prove that the Rust refines <code>setBind</code>. <b>Path tracer</b>: switch to the KHR full sheen form and re-bless goldens.</p></span></div>
@@ -297,6 +297,6 @@ x3d-oracle: 5000 cascade cases, 5000 bind cases, 0 disagreements      <span clas
 <li>x3d.wgpu main 27370ab (after #60): <code>runtime.rs</code>, <code>parse.rs</code>, <code>access.rs</code>, <code>sound.rs</code>, <code>support.rs</code>, <code>pathtrace.wgsl</code></li>
 <li>Cycle 1 sources: Leo de Moura, <a href="https://leodemoura.github.io/static/paris2026/">Paris 2026</a>; <a href="https://arxiv.org/abs/2605.30106">Rust-to-Lean with AI provers</a>; <a href="https://arxiv.org/pdf/2610.24548">GPU kernels in Lean and VerCors</a>; <a href="https://arxiv.org/pdf/2609.19352">FloatLib</a>; <a href="https://arxiv.org/pdf/2611.21570">Trustworthy numerical software</a>; <a href="https://rustfoundation.org/?p=120341">Rust std verification</a></li>
 </ol>
-<p>Artefacts: <a href="../README.md">x3d-spec/</a> · <a href="../README.md">x3d-spec.tar.gz</a> · <a href="../findings/x3d-wgpu/fix-empty-bind-stack.patch">fix-empty-bind-stack.patch</a> · <a href="../theorems.json">theorems.json</a> · <a href="../loom-graph.json">loom-graph.json</a> · <a href="../tools/rust/oracle-cases-main-27370ab.json">oracle cases</a> · cycle 1 proof of concept: <a href="../tools/PoC-X3DEvents.lean">X3DEvents.lean</a> · cycle 1 report: <a href="cycle1.html">cycle1.html</a></p>
+<p>Artefacts: <a href="https://github.com/hagopjay/x3d.lean/blob/main/README.md">x3d-spec/</a> · <a href="https://github.com/hagopjay/x3d.lean/blob/main/README.md">x3d-spec.tar.gz</a> · <a href="https://github.com/hagopjay/x3d.lean/blob/main/findings/x3d-wgpu/fix-empty-bind-stack.patch">fix-empty-bind-stack.patch</a> · <a href="https://github.com/hagopjay/x3d.lean/blob/main/theorems.json">theorems.json</a> · <a href="https://github.com/hagopjay/x3d.lean/blob/main/loom-graph.json">loom-graph.json</a> · <a href="https://github.com/hagopjay/x3d.lean/blob/main/tools/rust/oracle-cases-main-27370ab.json">oracle cases</a> · cycle 1 proof of concept: <a href="https://github.com/hagopjay/x3d.lean/blob/main/tools/PoC-X3DEvents.lean">X3DEvents.lean</a> · cycle 1 report: <a href="cycle1.html">cycle1.html</a></p>
 </div></footer>
 </body></html>

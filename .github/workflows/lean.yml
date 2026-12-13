@@ -28,3 +28,14 @@ jobs:
           PY
       - name: theorems.json is up to date
         run: diff -u theorems.json /tmp/theorems.json
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: docs/ (GitHub Pages) matches site/ and the theorem data
+        run: |
+          pip install -q markdown
+          python3 site/build.py --check

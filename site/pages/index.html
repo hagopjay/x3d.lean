@@ -1,0 +1,96 @@
+<main>
+<div class="band"><div class="wrap hero">
+ <div>
+  <p class="kick">ISO/IEC 19775-1, in Lean 4</p>
+  <h1>X3D, machine&#8209;checked.</h1>
+  <p class="lede" style="margin-top:18px">A Lean model of how an X3D scene behaves at run time: ROUTE cascades, binding stacks, time, transforms, materials and field types. The model is proved, then used as a referee against real implementations. It has found bugs in all three it has checked so far.</p>
+  <div class="cta"><a class="btn pri" href="lab/">Open the proof lab</a><a class="btn yel" href="mcp/">Break an MCP scene</a><a class="btn" href="theorems/">Browse the {{N_THEOREMS}} theorems</a></div>
+ </div>
+ <figure style="margin:0">
+  <div class="stage" id="stage"><x3d-canvas id="x3d" splashScreen="false" contextMenu="false" notifications="false" timings="false" contentScale="auto"></x3d-canvas>
+   <div class="cap"><span><span class="dot" style="background:#ffe600;border:1px solid #111"></span>spec clause</span><span><span class="dot" style="background:#c4261b"></span>finding</span><span><b>large</b> module · <b>small</b> theorem</span></div>
+  </div>
+  <figcaption class="note" style="margin-top:8px">The loom graph, live in X_ITE: {{GRAPH_COUNTS}}. Drag to turn it; <a href="theorems/">open the explorer</a> to read any node.</figcaption>
+ </figure>
+</div></div>
+
+<div class="band"><div class="wrap">
+ <div class="stats">
+  <div><b>{{N_THEOREMS}}</b><span>theorems, checked by Lean's kernel on every push</span></div>
+  <div><b>0</b><span><code>sorry</code>, and no axioms beyond Lean's standard three</span></div>
+  <div><b>3</b><span>implementations refereed: X_ITE, x3d.wgpu, x3d_mcp</span></div>
+  <div><b>11</b><span>confirmed divergences from the standard, each with a reproduction</span></div>
+ </div>
+</div></div>
+
+<section class="band"><div class="wrap">
+ <p class="kick">How it works</p>
+ <h2>Model, prove, referee</h2>
+ <div class="flow">
+  <div><b>1 · Model</b><p>The prose of the standard becomes small executable Lean definitions: a cascade of ROUTE events, a binding stack, a TimeSensor clock. Field tables are generated from X3DUOM and from a browser's own sources.</p></div>
+  <div><b>2 · Prove</b><p>Properties the standard promises are proved for every input, not sampled: cascades terminate and do not depend on firing order, isBound events go to exactly the right nodes, fraction is 1 at each cycle end.</p></div>
+  <div><b>3 · Referee</b><p>The proved definitions judge real code. Random cases run through X_ITE, x3d.wgpu or x3d_mcp and are compared with the model. Every disagreement is a bug in the implementation or a gap in the standard.</p></div>
+ </div>
+ <p class="note" style="margin-top:12px">It is the method AWS used for Cedar, applied to a 3D standard that several independent browsers implement. <a href="prior-art/">The prior-art survey</a> found no machine-checked semantics of 3D scene behaviour anywhere else.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+ <p class="kick">Try it</p>
+ <h2>Three things to click</h2>
+ <div class="cards">
+  <a class="card demo" href="lab/"><span class="tag">LIVE · X_ITE</span><h3>The proof lab</h3><p>Six labs. Each runs a real X3D scene beside the theorems it must obey. Swap in a broken implementation, watch the theorem that catches it turn red, then heal it.</p><span class="more">Open the lab →</span></a>
+  <a class="card demo" href="mcp/"><span class="tag">LIVE · X_ITE</span><h3>Break an MCP scene</h3><p>Six sequences of x3d_mcp tool calls. On the editor as it was, one makes a deleted door's animation drive a crane, and the validator sees nothing wrong. Then run each sequence again with the fix.</p><span class="more">Run the edits →</span></a>
+  <a class="card demo" href="theorems/"><span class="tag">3D · SEARCH</span><h3>Theorem explorer</h3><p>Every theorem with its statement, the clause it formalises, the axioms it rests on and a link to its proof, laid out in 3D by module and finding.</p><span class="more">Explore →</span></a>
+ </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+ <p class="kick">What is proved</p>
+ <h2>{{N_THEOREMS}} theorems in {{N_MODULES}} modules</h2>
+ <div class="tbl"><table><thead><tr><th>Module</th><th>Says</th><th style="text-align:right">Theorems</th></tr></thead><tbody>
+{{MODULE_ROWS}}
+ </tbody></table></div>
+</div></section>
+
+<section class="band" id="findings"><div class="wrap">
+ <p class="kick">What it found</p>
+ <h2>Every divergence, with its clause</h2>
+ <p>None has been reported upstream yet. Each links to steps that reproduce it.</p>
+ <div class="tbl"><table><thead><tr><th>Where</th><th>Finding</th><th>Clause</th><th>Status</th></tr></thead><tbody>
+  <tr><td>x3d.wgpu</td><td>Emptying the viewpoint stack and unbinding again makes Viewpoint 0 send isBound FALSE with no TRUE before it. 632 of 5,000 random bind sequences disagree.</td><td>7.2.2</td><td><span class="st gap">fix ready</span></td></tr>
+  <tr><td>X_ITE 16.9.1</td><td>On a ROUTE loop with exits, one field sends two events in one timestamp, and one ROUTE never fires.</td><td>4.4.8.3</td><td><span class="st bad">open</span></td></tr>
+  <tr><td>X_ITE 16.9.1</td><td>set_bind FALSE on a node below the top of the stack is ignored. 489 of 37,448 sequences disagree, the shortest in three steps.</td><td>7.2.2</td><td><span class="st bad">open</span></td></tr>
+  <tr><td>X_ITE 16.9.1</td><td>A looping TimeSensor can send fraction_changed 0 at a whole cycle, where the standard gives 1.</td><td>8.4.1</td><td><span class="st bad">open</span></td></tr>
+  <tr><td>X_ITE 16.9.1</td><td><code>loopStart</code>, <code>loopEnd</code> and <code>particleLifetime</code> are SFTime, not SFFloat, so a TimeSensor can set a particle lifetime of about 57 years.</td><td>X3DUOM</td><td><span class="st bad">open</span></td></tr>
+  <tr><td>x3d_mcp</td><td>Six scene edits break the scene. Two are silent: a reused DEF name inherits a deleted node's ROUTE, and a second node in an SFNode field is dropped.</td><td>19776-1 4.3.3</td><td><span class="st gap">fix ready</span></td></tr>
+  <tr><td>Materials</td><td>The one-direction sheen form is 2.1% non-reciprocal. Lean gives the defect exactly; the KHR min form is reciprocal.</td><td>glTF sheen</td><td><span class="st ok">proved</span></td></tr>
+ </tbody></table></div>
+ <p class="note" style="margin-top:10px">Reproductions: <a href="https://github.com/hagopjay/x3d.lean/blob/main/findings/x_ite/README.md">X_ITE</a> · <a href="https://github.com/hagopjay/x3d.lean/blob/main/findings/x3d-wgpu/README.md">x3d.wgpu</a> · <a href="https://github.com/hagopjay/x3d.lean/tree/main/poc/x3d_mcp-scene-edits">x3d_mcp</a></p>
+</div></section>
+
+<section class="band"><div class="wrap">
+ <p class="kick">The framework</p>
+ <h2>From MCP to the loom</h2>
+ <p>The goal is one model that every layer of x3d.ai is checked against, from the server an agent authors with to the renderers and the exchange formats.</p>
+ <div class="layers">
+  <div class="layer"><b>x3d_mcp</b><p>Authoring. Scene edits are modelled as a state machine; closure is proved for the fixed editor.</p><span class="st ok">verified</span></div>
+  <div class="layer"><b>x3d.wgpu</b><p>Rust and WebGPU renderer. Event model checked by the oracle; Transform, BRDF and ROUTE tables proved.</p><span class="st ok">verified</span></div>
+  <div class="layer"><b>X_ITE</b><p>The reference web browser. Refereed live in the proof lab.</p><span class="st ok">refereed</span></div>
+  <div class="layer"><b>Blender add-on</b><p>Round trips: what a Blender export and re-import must keep, as theorems over the loss receipt.</p><span class="st plan">next</span></div>
+  <div class="layer"><b>three.js · Babylon</b><p>The same oracle, through each bridge's event and binding code.</p><span class="st plan">planned</span></div>
+  <div class="layer"><b>IFC</b><p>X3D against IFC4: one element per GlobalId, units and placements preserved.</p><span class="st plan">planned</span></div>
+  <div class="layer"><b>USD Physics</b><p>Rigid bodies, joints and limits mapped between X3D and UsdPhysics.</p><span class="st plan">planned</span></div>
+  <div class="layer"><b>Loom</b><p>Every theorem exported with its clauses, axioms and findings as a loom graph.</p><span class="st ok">connected</span></div>
+ </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+ <p class="kick">Run it yourself</p>
+ <h2>Build and check</h2>
+<pre><code>git clone https://github.com/hagopjay/x3d.lean && cd x3d.lean
+lake build                                    # every proof, about 35 s cold
+lake exe x3d-oracle tools/rust/oracle-cases-main-27370ab.json
+lake env .lake/build/bin/x3d-export > theorems.json</code></pre>
+ <p class="note" style="margin-top:10px">Lean 4.34.0, core only, no Mathlib. Read more: <a href="evaluation.html">the evaluation</a> · <a href="paper/">the paper outline</a> · <a href="prior-art/">prior art across all 3D work</a>.</p>
+</div></section>
+</main>

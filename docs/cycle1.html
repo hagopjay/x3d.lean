@@ -81,7 +81,7 @@ footer ol{padding-left:20px;max-width:none}footer li{margin:3px 0}
 <span class="tab">x3d.ai · Evaluation</span>
 <h1>Lean for x3d: where proofs pay, and where they don't</h1>
 <p class="dek">Lean can't prove the renderer correct. What it can do is be <b>the spec in a form that a machine can check and run</b>. The event model, the field rules and the transform maths can become theorems, and the same model can run as a test oracle for the Rust code and as typed nodes in loom. A first proof of concept is already working: ten theorems about ROUTE cascades, Viewpoint binding and range-checked fields, all checked by Lean 4.34.</p>
-<p class="by">Research and proof of concept for x3d.ai · 13 December 2026 · sources at the end · proof file: <a href="../tools/PoC-X3DEvents.lean">X3DEvents.lean</a></p>
+<p class="by">Research and proof of concept for x3d.ai · 13 December 2026 · sources at the end · proof file: <a href="https://github.com/hagopjay/x3d.lean/blob/main/tools/PoC-X3DEvents.lean">X3DEvents.lean</a></p>
 
 <div class="kf">
 <div><span class="big">10</span><b>theorems checked</b>No <code>sorry</code>, standard axioms only, checked in under 1 s</div>
@@ -208,7 +208,7 @@ footer ol{padding-left:20px;max-width:none}footer li{margin:3px 0}
 
 <section id="poc">
 <h2>The proof of concept</h2>
-<p><a href="../tools/PoC-X3DEvents.lean">X3DEvents.lean</a> is about 150 lines of Lean core with no Mathlib, checked with Lean 4.34.0 in under a second. <code>#print axioms</code> shows only <code>propext</code>, <code>Classical.choice</code> and <code>Quot.sound</code>, Lean's three standard axioms, and the file contains no <code>sorry</code>. The model is small on purpose. It's the shape each clause would take in <code>x3d-spec</code>.</p>
+<p><a href="https://github.com/hagopjay/x3d.lean/blob/main/tools/PoC-X3DEvents.lean">X3DEvents.lean</a> is about 150 lines of Lean core with no Mathlib, checked with Lean 4.34.0 in under a second. <code>#print axioms</code> shows only <code>propext</code>, <code>Classical.choice</code> and <code>Quot.sound</code>, Lean's three standard axioms, and the file contains no <code>sorry</code>. The model is small on purpose. It's the shape each clause would take in <code>x3d-spec</code>.</p>
 <div class="grid2">
 <div>
 <h3>The cascade is a program</h3>
@@ -296,7 +296,7 @@ footer ol{padding-left:20px;max-width:none}footer li{margin:3px 0}
 <li>X3D Unified Object Model: <a href="https://www.web3d.org/specifications/X3DUOM.html">web3d.org/specifications/X3DUOM.html</a></li>
 <li>Project context: the x3d.wgpu event-model audit and the second-pass PR descriptions (audit/ and second-pass/ in x3d-wgpu-patches)</li>
 </ol>
-<p>Proof of concept: <a href="../tools/PoC-X3DEvents.lean">X3DEvents.lean</a>, checked with Lean 4.34.0 (x86_64 Linux, the GitHub release build).</p>
+<p>Proof of concept: <a href="https://github.com/hagopjay/x3d.lean/blob/main/tools/PoC-X3DEvents.lean">X3DEvents.lean</a>, checked with Lean 4.34.0 (x86_64 Linux, the GitHub release build).</p>
 </div></footer>
 <script>
 document.querySelectorAll('.filters button').forEach(b=>b.addEventListener('click',()=>{
