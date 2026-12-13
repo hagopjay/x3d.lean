@@ -1,0 +1,15 @@
+name = "x3d-spec"
+version = "0.1.0"
+defaultTargets = ["X3DSpec", "x3d-oracle", "x3d-export"]
+
+[[lean_lib]]
+name = "X3DSpec"
+
+[[lean_exe]]
+name = "x3d-oracle"
+root = "Oracle"
+
+[[lean_exe]]
+name = "x3d-export"
+root = "Export"
+supportInterpreter = true
