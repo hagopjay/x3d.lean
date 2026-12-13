@@ -1,0 +1,1 @@
+MFBool | MFColor | MFColorRGBA | MFDouble | MFFloat | MFInt32 | MFMatrix3f | MFMatrix4f | MFNode | MFQuaternion | MFRotation | MFString | MFVec2d | MFVec2f | MFVec3d | MFVec3f | MFVec4f | SFBool | SFColor | SFColorRGBA | SFDouble | SFFloat | SFImage | SFInt32 | SFMatrix3f | SFMatrix4f | SFNode | SFRotation | SFString | SFTime | SFVec2f | SFVec3d | SFVec3f | SFVec4f
