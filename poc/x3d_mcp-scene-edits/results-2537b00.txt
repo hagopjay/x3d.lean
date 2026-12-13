@@ -1,0 +1,21 @@
+# x3d_mcp 2537b00
+1 remove a node a ROUTE targets
+   semantic errors: 1 ["ROUTE toNode='Door' not found. Available DEFs: Clock, Mover."]
+   ROUTEs written: ["'Mover'", "'Door'"]
+2 ...then give its DEF name to a new Transform
+   semantic errors: 0 []
+   ROUTEs written: ["'Mover'", "'Door'"]
+3 rename a DEF a ROUTE uses
+   semantic errors: 1 ["ROUTE fromNode='Clock' not found. Available DEFs: Clock2, Door, Mover."]
+   ROUTEs written: ["'Mover'", "'Door'"]
+4 remove a DEF that a USE copies
+   semantic errors: 1 ["USE='Panel' references a DEF that does not exist in this scene. Available DEF names: (none"]
+5 put a Group inside its own child
+   semantic errors: 1 ['validator raised NoSceneError: No Scene element found in the X3D document.']
+   Groups written: 0 of 2
+6 two Materials into Appearance.material (SFNode)
+   semantic errors: 0 []
+   Materials written: 1 of 2
+remove Door (ROUTE target, holds the DEF a USE copies) -> XSD valid: True | semantic errors: 2 ["USE='Panel' references a DEF that does not exist in this scene. Available DEF names: Clock, Copy, Mo", "ROUTE toNode='Door' not found. Available DEFs: Clock, Copy, Mover."]
+move Door into its own child Hinge -> refused: Cannot move DEF='Door' under DEF='Hinge' -- 'Hinge' is a descendant of 'Door', which would create a cycle in the scene graph.
+remove Door when nothing copies it -> XSD valid: True | semantic errors: 1 ["ROUTE toNode='Door' not found. Available DEFs: Clock, Mover."]

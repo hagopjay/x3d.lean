@@ -1,0 +1,248 @@
+diff --git a/src/tools/granular.py b/src/tools/granular.py
+index 268b5cb..7af9e31 100644
+--- a/src/tools/granular.py
++++ b/src/tools/granular.py
+@@ -139,8 +139,12 @@ def register(mcp: FastMCP):
+         Args:
+             node_id: The node tracking ID to remove.
+         """
+-        _scene_for(ctx).remove_node(node_id)
+-        return f"Removed node {node_id}"
++        dropped = _scene_for(ctx).remove_node(node_id)
++        if not dropped:
++            return f"Removed node {node_id}"
++        routes = "; ".join(f"{r['fromNode']}.{r['fromField']} -> {r['toNode']}.{r['toField']}"
++                           for r in dropped)
++        return f"Removed node {node_id} and the {len(dropped)} ROUTE(s) that touched it: {routes}"
+ 
+     @mcp.tool()
+     def get_scene(encoding: str = "xml", ctx: Context = None) -> str:
+diff --git a/src/tools/scene_ops.py b/src/tools/scene_ops.py
+index 60e22c4..046d898 100644
+--- a/src/tools/scene_ops.py
++++ b/src/tools/scene_ops.py
+@@ -219,10 +219,26 @@ def _remove_node(
+     if parent is None:
+         return "Cannot remove the root element."
+ 
++    # what goes with the subtree: its DEF names, a USE copy outside it, and the ROUTEs
++    inside = set(target.iter())
++    names = {el.get("DEF") for el in inside if isinstance(el.tag, str) and el.get("DEF")}
++    users = sorted({el.get("USE") for el in scene.iter()
++                    if isinstance(el.tag, str) and el not in inside and el.get("USE") in names})
++    if users:
++        return (f"Cannot remove: USE copies elsewhere in the scene name {', '.join(users)}, "
++                f"which this subtree DEFs. Remove or re-DEF them first.")
++    routes = [el for el in scene.iter()
++              if isinstance(el.tag, str) and _tag(el) == "ROUTE" and el not in inside
++              and (el.get("fromNode") in names or el.get("toNode") in names)]
+     if log is not None:
+-        log.append({"op": "remove", "node": _tag(target), "def": target.get("DEF"),
+-                    "parent": _tag(parent), "removed_elements": sum(1 for _ in target.iter())})
++        record = {"op": "remove", "node": _tag(target), "def": target.get("DEF"),
++                  "parent": _tag(parent), "removed_elements": sum(1 for _ in target.iter())}
++        if routes:
++            record["removed_routes"] = [dict(el.attrib) for el in routes]
++        log.append(record)
+     parent.remove(target)
++    for el in routes:
++        el.getparent().remove(el)
+     return _serialize(tree)
+ 
+ 
+diff --git a/src/x3d_utils/scene.py b/src/x3d_utils/scene.py
+index 92c97d9..d48e58f 100644
+--- a/src/x3d_utils/scene.py
++++ b/src/x3d_utils/scene.py
+@@ -111,6 +111,18 @@ class SceneManager:
+                     f"{type(parent).__name__}.{container_field} is not a node container")
+             self._container_field[child_id] = container_field
+ 
++        # the parent relation must stay a forest (19775-1 4.4.2.2): no node inside itself
++        if parent_id == child_id or child_id in self._ancestors(parent_id):
++            raise SceneError("Cannot put a node inside itself or inside one of its own "
++                             "descendants: the scene graph would have a cycle")
++        cf = container_field or self._uom.get_container_field(type(self._nodes[child_id]).__name__)
++        if cf and not self._field_is_mfnode(type(parent).__name__, cf):
++            taken = [c for c in self._children[parent_id]
++                     if c != child_id and self._effective_cf(c) == cf]
++            if taken:
++                raise SceneError(f"{type(parent).__name__}.{cf} holds one node and already has "
++                                 f"one; remove it first")
++
+         if child_id in self._parent:
+             old_parent = self._parent[child_id]
+             self._children[old_parent].remove(child_id)
+@@ -118,6 +130,21 @@ class SceneManager:
+         self._children[parent_id].append(child_id)
+         self._parent[child_id] = parent_id
+ 
++    def _ancestors(self, node_id: str) -> set[str]:
++        seen: set[str] = set()
++        while node_id in self._parent and node_id not in seen:
++            node_id = self._parent[node_id]
++            seen.add(node_id)
++        return seen
++
++    def _subtree(self, node_id: str) -> list[str]:
++        out, todo = [], [node_id]
++        while todo:
++            n = todo.pop()
++            out.append(n)
++            todo.extend(self._children.get(n, []))
++        return out
++
+     def _effective_cf(self, node_id: str) -> str | None:
+         """The containerField a child will use: explicit override, else default."""
+         return self._container_field.get(node_id) or \
+@@ -139,6 +166,14 @@ class SceneManager:
+         if node_id in self._id_to_def:
+             old_def = self._id_to_def[node_id]
+             del self._def_to_id[old_def]
++            # a rename carries the ROUTEs and USE copies that spelled the old name
++            for r in self._routes:
++                for end in ("fromNode", "toNode"):
++                    if r[end] == old_def:
++                        r[end] = def_name
++            for other in self._nodes.values():
++                if getattr(other, "USE", "") == old_def:
++                    other.USE = def_name
+ 
+         node.DEF = def_name
+         # Workaround: x3d.py DEF setter sets USE=None, but XML() checks
+@@ -179,9 +214,27 @@ class SceneManager:
+             "toField": to_field,
+         })
+ 
+-    def remove_node(self, node_id: str) -> None:
+-        """Remove a node from the scene."""
++    def remove_node(self, node_id: str) -> list[dict]:
++        """Remove a node and its children from the scene.
++
++        Refused while a USE copy outside the subtree names a DEF inside it. The ROUTEs
++        that touch a removed DEF go with it, and are returned so the caller can say so;
++        a freed DEF name can then be reused without a stale ROUTE driving the new node.
++        """
+         self._get_node(node_id)
++        subtree = set(self._subtree(node_id))
++        names = {self._id_to_def[n] for n in subtree if n in self._id_to_def}
++        users = [n for n, obj in self._nodes.items()
++                 if n not in subtree and getattr(obj, "USE", "") in names]
++        if users:
++            raise SceneError("Cannot remove: USE copies elsewhere in the scene name "
++                             f"{sorted({self._nodes[n].USE for n in users})}; remove them first")
++        dropped = [r for r in self._routes if r["fromNode"] in names or r["toNode"] in names]
++        self._routes = [r for r in self._routes if r not in dropped]
++        self._remove_subtree(node_id)
++        return dropped
++
++    def _remove_subtree(self, node_id: str) -> None:
+ 
+         if node_id in self._parent:
+             parent_id = self._parent[node_id]
+@@ -189,7 +242,7 @@ class SceneManager:
+             del self._parent[node_id]
+ 
+         for child_id in list(self._children.get(node_id, [])):
+-            self.remove_node(child_id)
++            self._remove_subtree(child_id)
+ 
+         if node_id in self._id_to_def:
+             def_name = self._id_to_def[node_id]
+diff --git a/tests/test_scene_invariants.py b/tests/test_scene_invariants.py
+new file mode 100644
+index 0000000..d12dcb9
+--- /dev/null
++++ b/tests/test_scene_invariants.py
+@@ -0,0 +1,91 @@
++"""Scene edits keep the scene closed: every ROUTE and USE names a live DEF, and the node
++graph has no cycle. Each case is a counterexample the Lean model in hagopjay/x3d.lean
++(X3DSpec/MCP/SceneOps.lean) found against the editor before this change."""
++import pytest
++
++from tools.scene_ops import _remove_node
++from validation.semantic import semantic_diagnostics
++from x3d_utils.scene import SceneError, SceneManager
++
++
++def errors(xml):
++    return [d for d in semantic_diagnostics(xml) if d.level == "error"]
++
++
++def animated():
++    s = SceneManager()
++    t = s.create_node("TimeSensor", loop=True); s.def_node(t, "Clock")
++    i = s.create_node("PositionInterpolator", key=[0, 1], keyValue=[(0, 0, 0), (1, 0, 0)])
++    s.def_node(i, "Mover")
++    door = s.create_node("Transform"); s.def_node(door, "Door")
++    s.add_route(t, "fraction_changed", i, "set_fraction")
++    s.add_route(i, "value_changed", door, "set_translation")
++    return s, t, door
++
++
++def test_remove_takes_its_routes_and_says_so():
++    s, _, door = animated()
++    dropped = s.remove_node(door)
++    assert [(r["fromNode"], r["toNode"]) for r in dropped] == [("Mover", "Door")]
++    assert "toNode='Door'" not in s.to_xml() and errors(s.to_xml()) == []
++
++
++def test_a_reused_name_does_not_inherit_a_stale_route():
++    s, _, door = animated()
++    s.remove_node(door)
++    s.def_node(s.create_node("Transform"), "Door")
++    assert "toNode='Door'" not in s.to_xml()
++
++
++def test_rename_carries_routes_and_uses():
++    s, t, _ = animated()
++    s.def_node(t, "Clock2")
++    assert "fromNode='Clock2'" in s.to_xml() and errors(s.to_xml()) == []
++    g = s.create_node("Group"); sh = s.create_node("Shape"); s.def_node(sh, "Panel")
++    s.add_child(g, sh); u = s.use_node("Panel"); s.add_child(g, u)
++    s.def_node(sh, "Panel2")
++    assert "USE='Panel2'" in s.to_xml() and errors(s.to_xml()) == []
++
++
++def test_remove_refuses_to_strand_a_use():
++    s = SceneManager(); g = s.create_node("Group"); sh = s.create_node("Shape"); s.def_node(sh, "Panel")
++    s.add_child(g, sh); s.add_child(g, s.use_node("Panel"))
++    with pytest.raises(SceneError, match="USE"):
++        s.remove_node(sh)
++    s.remove_node(g)          # the copy goes with its parent, so this is fine
++
++
++def test_no_cycles():
++    s = SceneManager(); p = s.create_node("Group"); c = s.create_node("Group"); s.add_child(p, c)
++    with pytest.raises(SceneError, match="cycle"):
++        s.add_child(c, p)
++    with pytest.raises(SceneError, match="cycle"):
++        s.add_child(p, p)
++
++
++def test_an_sfnode_field_takes_one_node():
++    s = SceneManager(); ap = s.create_node("Appearance")
++    s.add_child(ap, s.create_node("Material"))
++    with pytest.raises(SceneError, match="holds one node"):
++        s.add_child(ap, s.create_node("Material"))
++
++
++DOC = """<X3D profile='Immersive' version='4.0'><Scene>
++<Transform DEF='Door'><Shape DEF='Panel'><Box/></Shape></Transform>
++<TimeSensor DEF='Clock' loop='true'/>
++<PositionInterpolator DEF='Mover' key='0 1' keyValue='0 0 0 1 0 0'/>
++<ROUTE fromNode='Clock' fromField='fraction_changed' toNode='Mover' toField='set_fraction'/>
++<ROUTE fromNode='Mover' fromField='value_changed' toNode='Door' toField='set_translation'/>
++</Scene></X3D>"""
++
++
++def test_document_remove_takes_its_routes():
++    log = []
++    out = _remove_node(DOC, def_name="Door", log=log)
++    assert "toNode='Door'" not in out and errors(out) == []
++    assert log[0]["removed_routes"][0]["toNode"] == "Door"
++
++
++def test_document_remove_refuses_to_strand_a_use():
++    doc = DOC.replace("<TimeSensor", "<Transform><Shape USE='Panel'/></Transform><TimeSensor")
++    assert _remove_node(doc, def_name="Door").startswith("Cannot remove: USE copies")
